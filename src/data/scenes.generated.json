@@ -1,0 +1,1088 @@
+[
+  {
+    "type": "photo",
+    "id": "arahdaripintumasuk",
+    "name": "Jalan Menanjak dari Pintu Masuk",
+    "group": "Gerbang & Akses",
+    "description": "",
+    "image": "/tour/arahdaripintumasuk.jpg",
+    "thumb": "/tour/thumbs/arahdaripintumasuk.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgddekanat",
+        "label": "Menuju Gedung Dekanat",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgddekanat-e5",
+    "name": "Menuju Gedung Dekanat  /  E5",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgddekanat-e5.jpg",
+    "thumb": "/tour/thumbs/arahgddekanat-e5.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgddekanat-2",
+        "label": "Menuju Gedung Dekanat (2)",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde1-dekanat",
+        "label": "Menuju Gedung E1  /  Dekanat",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgddekanat-2",
+    "name": "Menuju Gedung Dekanat (2)",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgddekanat-2.jpg",
+    "thumb": "/tour/thumbs/arahgddekanat-2.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgddekanat",
+        "label": "Menuju Gedung Dekanat",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgddekanat-e5",
+        "label": "Menuju Gedung Dekanat  /  E5",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgddekanat",
+    "name": "Menuju Gedung Dekanat",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgddekanat.jpg",
+    "thumb": "/tour/thumbs/arahgddekanat.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahdaripintumasuk",
+        "label": "Jalan Menanjak dari Pintu Masuk",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgddekanat-2",
+        "label": "Menuju Gedung Dekanat (2)",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde1-dekanat",
+    "name": "Menuju Gedung E1  /  Dekanat",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde1-dekanat.jpg",
+    "thumb": "/tour/thumbs/arahgde1-dekanat.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgddekanat-e5",
+        "label": "Menuju Gedung Dekanat  /  E5",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde12-e6",
+        "label": "Menuju Gedung E12  /  E6",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde12-e6",
+    "name": "Menuju Gedung E12  /  E6",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde12-e6.jpg",
+    "thumb": "/tour/thumbs/arahgde12-e6.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde1-dekanat",
+        "label": "Menuju Gedung E1  /  Dekanat",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde4",
+        "label": "Menuju Gedung E4",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde4",
+    "name": "Menuju Gedung E4",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde4.jpg",
+    "thumb": "/tour/thumbs/arahgde4.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde12-e6",
+        "label": "Menuju Gedung E12  /  E6",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde7-e10",
+        "label": "Menuju Gedung E7  /  E10",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde7-e10",
+    "name": "Menuju Gedung E7  /  E10",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde7-e10.jpg",
+    "thumb": "/tour/thumbs/arahgde7-e10.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde4",
+        "label": "Menuju Gedung E4",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde8-e9",
+        "label": "Menuju Gedung E8  /  E9",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde8-e9",
+    "name": "Menuju Gedung E8  /  E9",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde8-e9.jpg",
+    "thumb": "/tour/thumbs/arahgde8-e9.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde7-e10",
+        "label": "Menuju Gedung E7  /  E10",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgde9",
+        "label": "Menuju Gedung E9",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgde9",
+    "name": "Menuju Gedung E9",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgde9.jpg",
+    "thumb": "/tour/thumbs/arahgde9.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde8-e9",
+        "label": "Menuju Gedung E8  /  E9",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahgdmagister-e11",
+        "label": "Menuju Gedung Magister  /  E11",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahgdmagister-e11",
+    "name": "Menuju Gedung Magister  /  E11",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahgdmagister-e11.jpg",
+    "thumb": "/tour/thumbs/arahgdmagister-e11.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgde9",
+        "label": "Menuju Gedung E9",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahkeluarmotor",
+        "label": "Jalur Keluar Motor",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahkeluarmotore10",
+    "name": "Jalur Keluar Motor (E10)",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahkeluarmotore10.jpg",
+    "thumb": "/tour/thumbs/arahkeluarmotore10.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahkeluarmotor",
+        "label": "Jalur Keluar Motor",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahmasukmobil-keluarmotor",
+        "label": "Jalur Masuk Mobil  /  Keluar Motor",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahkeluarmotor",
+    "name": "Jalur Keluar Motor",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/arahkeluarmotor.jpg",
+    "thumb": "/tour/thumbs/arahkeluarmotor.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahgdmagister-e11",
+        "label": "Menuju Gedung Magister  /  E11",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "arahkeluarmotore10",
+        "label": "Jalur Keluar Motor (E10)",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "arahmasukmobil-keluarmotor",
+    "name": "Jalur Masuk Mobil  /  Keluar Motor",
+    "group": "Gerbang & Akses",
+    "description": "",
+    "image": "/tour/arahmasukmobil-keluarmotor.jpg",
+    "thumb": "/tour/thumbs/arahmasukmobil-keluarmotor.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahkeluarmotore10",
+        "label": "Jalur Keluar Motor (E10)",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "areaparkirdepane8",
+        "label": "Area Parkir depan E8",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "areaparkirdepane8",
+    "name": "Area Parkir depan E8",
+    "group": "Parkir",
+    "description": "",
+    "image": "/tour/areaparkirdepane8.jpg",
+    "thumb": "/tour/thumbs/areaparkirdepane8.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "arahmasukmobil-keluarmotor",
+        "label": "Jalur Masuk Mobil  /  Keluar Motor",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gapuraftdepan",
+        "label": "Gapura Fakultas Teknik",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gapuraftdepan",
+    "name": "Gapura Fakultas Teknik",
+    "group": "Gerbang & Akses",
+    "description": "",
+    "image": "/tour/gapuraftdepan.jpg",
+    "thumb": "/tour/thumbs/gapuraftdepan.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "areaparkirdepane8",
+        "label": "Area Parkir depan E8",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gddekanat",
+        "label": "Gedung Dekanat",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gddekanat",
+    "name": "Gedung Dekanat",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gddekanat.jpg",
+    "thumb": "/tour/thumbs/gddekanat.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gapuraftdepan",
+        "label": "Gapura Fakultas Teknik",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde1",
+        "label": "Gedung E1",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde1",
+    "name": "Gedung E1",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde1.jpg",
+    "thumb": "/tour/thumbs/gde1.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gddekanat",
+        "label": "Gedung Dekanat",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde10",
+        "label": "Gedung E10",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde10-2",
+    "name": "Gedung E10 (2)",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde10-2.jpg",
+    "thumb": "/tour/thumbs/gde10-2.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde10",
+        "label": "Gedung E10",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde11",
+        "label": "Gedung E11",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde10",
+    "name": "Gedung E10",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde10.jpg",
+    "thumb": "/tour/thumbs/gde10.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde1",
+        "label": "Gedung E1",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde10-2",
+        "label": "Gedung E10 (2)",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde11",
+    "name": "Gedung E11",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde11.jpg",
+    "thumb": "/tour/thumbs/gde11.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde10-2",
+        "label": "Gedung E10 (2)",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde12",
+        "label": "Gedung E12",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde12",
+    "name": "Gedung E12",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde12.jpg",
+    "thumb": "/tour/thumbs/gde12.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde11",
+        "label": "Gedung E11",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde2",
+        "label": "Gedung E2",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde2",
+    "name": "Gedung E2",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde2.jpg",
+    "thumb": "/tour/thumbs/gde2.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde12",
+        "label": "Gedung E12",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde3",
+        "label": "Gedung E3",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde3",
+    "name": "Gedung E3",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde3.jpg",
+    "thumb": "/tour/thumbs/gde3.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde2",
+        "label": "Gedung E2",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde4",
+        "label": "Gedung E4",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde4",
+    "name": "Gedung E4",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde4.jpg",
+    "thumb": "/tour/thumbs/gde4.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde3",
+        "label": "Gedung E3",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde5",
+        "label": "Gedung E5",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde5",
+    "name": "Gedung E5",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde5.jpg",
+    "thumb": "/tour/thumbs/gde5.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde4",
+        "label": "Gedung E4",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde6",
+        "label": "Gedung E6",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde6",
+    "name": "Gedung E6",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde6.jpg",
+    "thumb": "/tour/thumbs/gde6.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde5",
+        "label": "Gedung E5",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde7",
+        "label": "Gedung E7",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde7",
+    "name": "Gedung E7",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde7.jpg",
+    "thumb": "/tour/thumbs/gde7.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde6",
+        "label": "Gedung E6",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde8",
+        "label": "Gedung E8",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde8",
+    "name": "Gedung E8",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde8.jpg",
+    "thumb": "/tour/thumbs/gde8.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde7",
+        "label": "Gedung E7",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gde9",
+        "label": "Gedung E9",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gde9",
+    "name": "Gedung E9",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gde9.jpg",
+    "thumb": "/tour/thumbs/gde9.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde8",
+        "label": "Gedung E8",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gdmagister",
+        "label": "Gedung Magister",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gdmagister",
+    "name": "Gedung Magister",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gdmagister.jpg",
+    "thumb": "/tour/thumbs/gdmagister.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gde9",
+        "label": "Gedung E9",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gdparkir-arahmasukmotor",
+        "label": "Gedung Parkir ( Arah Masuk Motor)",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gdpkm",
+    "name": "Pusat Kegiatan Mahasiswa",
+    "group": "Fasilitas",
+    "description": "",
+    "image": "/tour/gdpkm.jpg",
+    "thumb": "/tour/thumbs/gdpkm.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gdpenghubunge3-e12",
+        "label": "Gedung Penghubung E3  /  E12",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "masjid-arahdekanat",
+        "label": "Masjid ( Arah Dekanat)",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gdparkir-arahmasukmotor",
+    "name": "Gedung Parkir ( Arah Masuk Motor)",
+    "group": "Gerbang & Akses",
+    "description": "",
+    "image": "/tour/gdparkir-arahmasukmotor.jpg",
+    "thumb": "/tour/thumbs/gdparkir-arahmasukmotor.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gdmagister",
+        "label": "Gedung Magister",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gdpenghubunge3-e12",
+        "label": "Gedung Penghubung E3  /  E12",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "gdpenghubunge3-e12",
+    "name": "Gedung Penghubung E3  /  E12",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/gdpenghubunge3-e12.jpg",
+    "thumb": "/tour/thumbs/gdpenghubunge3-e12.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gdparkir-arahmasukmotor",
+        "label": "Gedung Parkir ( Arah Masuk Motor)",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "gdpkm",
+        "label": "Pusat Kegiatan Mahasiswa",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "masjid-arahdekanat",
+    "name": "Masjid ( Arah Dekanat)",
+    "group": "Fasilitas",
+    "description": "",
+    "image": "/tour/masjid-arahdekanat.jpg",
+    "thumb": "/tour/thumbs/masjid-arahdekanat.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "gdpkm",
+        "label": "Pusat Kegiatan Mahasiswa",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "persimpangangde7-gde8",
+        "label": "Persimpangan E7  /  E8",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "persimpangangde7-gde8",
+    "name": "Persimpangan E7  /  E8",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/persimpangangde7-gde8.jpg",
+    "thumb": "/tour/thumbs/persimpangangde7-gde8.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "masjid-arahdekanat",
+        "label": "Masjid ( Arah Dekanat)",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "tembusankeluarmotor",
+        "label": "Tembusan Keluar Motor",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "tembusankeluarmotor",
+    "name": "Tembusan Keluar Motor",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/tembusankeluarmotor.jpg",
+    "thumb": "/tour/thumbs/tembusankeluarmotor.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "persimpangangde7-gde8",
+        "label": "Persimpangan E7  /  E8",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      },
+      {
+        "to": "tikunganarahgde8-e9",
+        "label": "Tikungan Menuju E8  /  E9",
+        "x": 70,
+        "y": 75,
+        "rotate": 15,
+        "auto": true
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "tikunganarahgde8-e9",
+    "name": "Tikungan Menuju E8  /  E9",
+    "group": "Jalur & Arah",
+    "description": "",
+    "image": "/tour/tikunganarahgde8-e9.jpg",
+    "thumb": "/tour/thumbs/tikunganarahgde8-e9.jpg",
+    "width": 2560,
+    "height": 1440,
+    "hotspots": [
+      {
+        "to": "tembusankeluarmotor",
+        "label": "Tembusan Keluar Motor",
+        "x": 30,
+        "y": 75,
+        "rotate": -15,
+        "auto": true
+      }
+    ]
+  }
+]

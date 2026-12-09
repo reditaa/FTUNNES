@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ArrowLeft, Maximize, Minimize, X, Plus, Minus, RotateCcw, Play, Pause, Search } from "lucide-react"
+import { ArrowLeft, Maximize, Minimize, X, Plus, Minus, RotateCcw, Search } from "lucide-react"
 import { PanoramaViewer, type PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
-import { scenes } from "@/data/scenes"
+import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
+import { scenes, type PhotoScene } from "@/data/scenes"
 import { cn } from "@/lib/utils"
 
 export function Tour() {
@@ -14,12 +15,16 @@ export function Tour() {
   })
   const [sceneListOpen, setSceneListOpen] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [isAutoRotating, setIsAutoRotating] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
+  const [isEditorMode, setIsEditorMode] = useState(false)
+  const [editorClickedPoint, setEditorClickedPoint] = useState<{ x: number; y: number } | null>(null)
+  
   const panoramaRef = useRef<PanoramaViewerRef>(null)
+  const photoRef = useRef<PhotoViewerRef>(null)
   const activeSceneRef = useRef<HTMLButtonElement>(null)
 
   const currentScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
+  const isPhotoScene = currentScene.type === "photo"
 
   // Group scenes by group
   const groupedScenes = scenes.reduce((acc, scene) => {
@@ -42,12 +47,39 @@ export function Tour() {
   const handleSceneChange = (sceneId: string) => {
     setCurrentSceneId(sceneId)
     setSearchParams({ scene: sceneId })
+    setEditorClickedPoint(null)
   }
 
-  const handleAutoRotateToggle = () => {
-    if (panoramaRef.current) {
-      panoramaRef.current.toggleAutoRotate()
-      setIsAutoRotating(panoramaRef.current.isAutoRotating)
+  const handleEditorClick = (x: number, y: number) => {
+    setEditorClickedPoint({ x, y })
+  }
+
+  const handleCopySnippet = (snippet: string) => {
+    navigator.clipboard.writeText(snippet)
+    alert("Snippet disalin ke clipboard!")
+  }
+
+  const handleZoomIn = () => {
+    if (isPhotoScene && photoRef.current) {
+      photoRef.current.zoomIn()
+    } else if (!isPhotoScene && panoramaRef.current) {
+      panoramaRef.current.zoomIn()
+    }
+  }
+
+  const handleZoomOut = () => {
+    if (isPhotoScene && photoRef.current) {
+      photoRef.current.zoomOut()
+    } else if (!isPhotoScene && panoramaRef.current) {
+      panoramaRef.current.zoomOut()
+    }
+  }
+
+  const handleResetView = () => {
+    if (isPhotoScene && photoRef.current) {
+      photoRef.current.resetView()
+    } else if (!isPhotoScene && panoramaRef.current) {
+      panoramaRef.current.resetView()
     }
   }
 
@@ -80,14 +112,38 @@ export function Tour() {
     }
   }, [currentSceneId, sceneListOpen])
 
+  // Editor mode toggle (Ctrl+E in dev only)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === "e" && e.ctrlKey) {
+        setIsEditorMode((prev) => !prev)
+        setEditorClickedPoint(null)
+      }
+    }
+    window.addEventListener("keydown", handleKeyPress)
+    return () => window.removeEventListener("keydown", handleKeyPress)
+  }, [])
+
   return (
     <div className="fixed inset-0 h-dvh w-screen overflow-hidden bg-black">
-      <PanoramaViewer
-        ref={panoramaRef}
-        initialSceneId={currentSceneId}
-        activeSceneId={currentSceneId}
-        onSceneChange={handleSceneChange}
-      />
+      {isPhotoScene ? (
+        <PhotoViewer
+          ref={photoRef}
+          scene={currentScene as PhotoScene}
+          onSceneChange={handleSceneChange}
+          onEditorClick={isEditorMode ? handleEditorClick : undefined}
+          isEditorMode={isEditorMode}
+        />
+      ) : (
+        <PanoramaViewer
+          ref={panoramaRef}
+          initialSceneId={currentSceneId}
+          activeSceneId={currentSceneId}
+          onSceneChange={handleSceneChange}
+        />
+      )}
 
       {/* Top Bar */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-4 bg-gradient-to-b from-black/60 to-transparent px-4 py-4 sm:px-6">
@@ -194,7 +250,7 @@ export function Tour() {
         <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-white/90 p-2 shadow-lg backdrop-blur-md">
           <button
             type="button"
-            onClick={() => panoramaRef.current?.zoomIn()}
+            onClick={handleZoomIn}
             className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
             aria-label="Zoom in"
           >
@@ -202,7 +258,7 @@ export function Tour() {
           </button>
           <button
             type="button"
-            onClick={() => panoramaRef.current?.zoomOut()}
+            onClick={handleZoomOut}
             className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
             aria-label="Zoom out"
           >
@@ -210,24 +266,11 @@ export function Tour() {
           </button>
           <button
             type="button"
-            onClick={() => panoramaRef.current?.resetView()}
+            onClick={handleResetView}
             className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
             aria-label="Reset view"
           >
             <RotateCcw className="size-5" />
-          </button>
-          <div className="mx-1 h-6 w-px bg-gray-300" />
-          <button
-            type="button"
-            onClick={handleAutoRotateToggle}
-            className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
-            aria-label={isAutoRotating ? "Pause" : "Play"}
-          >
-            {isAutoRotating ? (
-              <Pause className="size-5" />
-            ) : (
-              <Play className="size-5" />
-            )}
           </button>
           <button
             type="button"
@@ -243,6 +286,36 @@ export function Tour() {
           </button>
         </div>
       </div>
+
+      {/* Editor mode overlay (dev only) */}
+      {import.meta.env.DEV && isEditorMode && editorClickedPoint && (
+        <div className="pointer-events-none absolute top-4 right-4 z-50 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 p-4 text-yellow-300 backdrop-blur-md">
+          <div className="pointer-events-auto mb-3 flex items-center justify-between gap-4">
+            <span className="font-bold">⚡ MODE EDITOR</span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsEditorMode(false)
+                setEditorClickedPoint(null)
+              }}
+              className="rounded-lg bg-red-500/20 px-3 py-1 text-sm font-semibold text-red-300 hover:bg-red-500/30"
+            >
+              Tutup
+            </button>
+          </div>
+          <div className="space-y-2 text-sm">
+            <p>X: {editorClickedPoint.x.toFixed(1)}%</p>
+            <p>Y: {editorClickedPoint.y.toFixed(1)}%</p>
+            <button
+              type="button"
+              onClick={() => handleCopySnippet(`{ to: "", label: "", x: ${editorClickedPoint.x.toFixed(1)}, y: ${editorClickedPoint.y.toFixed(1)}, rotate: 0 },`)}
+              className="pointer-events-auto mt-2 w-full rounded-lg bg-yellow-400/30 px-3 py-2 font-semibold hover:bg-yellow-400/40"
+            >
+              Salin Snippet
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

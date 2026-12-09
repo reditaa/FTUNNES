@@ -3,7 +3,7 @@ import * as THREE from "three"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { OrbitControls, useTexture } from "@react-three/drei"
 import { BackSide, SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter } from "three"
-import { scenes, type Scene } from "@/data/scenes"
+import { scenes, type PanoramaScene, type PanoramaHotspot } from "@/data/scenes"
 import { Hotspot3D } from "./Hotspot3D"
 
 interface PanoramaSphereProps {
@@ -41,7 +41,7 @@ function PanoramaSphere({ imageUrl, onLoad }: PanoramaSphereProps) {
 }
 
 interface PanoramaContentProps {
-  currentScene: Scene
+  currentScene: PanoramaScene
   onSceneChange: (sceneId: string, arriveYaw?: number) => void
   autoRotate: boolean
   controlsRef: React.RefObject<any>
@@ -115,9 +115,9 @@ function PanoramaContent({
         <PanoramaSphere key={currentScene.id} imageUrl={currentScene.image} />
         {currentScene.hotspots.map((hotspot) => (
           <Hotspot3D
-            key={`${hotspot.to}-${hotspot.yaw}-${hotspot.pitch}`}
-            hotspot={hotspot}
-            onClick={() => onSceneChange(hotspot.to, hotspot.arriveYaw)}
+            key={`${hotspot.to}-${(hotspot as PanoramaHotspot).yaw}-${(hotspot as PanoramaHotspot).pitch}`}
+            hotspot={hotspot as PanoramaHotspot}
+            onClick={() => onSceneChange(hotspot.to, (hotspot as PanoramaHotspot).arriveYaw)}
           />
         ))}
       </Suspense>
@@ -190,7 +190,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
     const textureCache = useRef<Map<string, THREE.Texture>>(new Map())
 
     const currentSceneId = activeSceneId || internalSceneId
-    const currentScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
+    const currentScene = (scenes.find((s) => s.id === currentSceneId) || scenes[0]) as PanoramaScene
 
     // Preload neighbor textures
     useEffect(() => {

@@ -1,6 +1,6 @@
-# Virtual Tour 3D Maps — Landing Page
+# Virtual Tour UNNES — Tur Foto 360°
 
-Halaman landing frontend untuk produk **Virtual Tour 3D Maps**, website peta 3D interaktif untuk menjelajahi kawasan kampus langsung dari browser.
+Halaman tur virtual interaktif untuk menjelajahi kawasan Fakultas Teknik UNNES dengan foto bergaya Street View.
 
 ## Cara Menjalankan
 
@@ -15,45 +15,139 @@ Build produksi:
 npm run build
 ```
 
+## Import Foto Baru
+
+⚠️ **PENTING**: Untuk alasan privasi, skrip import HANYA memproses foto dari folder `foto-blur/` yang sudah diburamkan (plat nomor dan wajah).
+
+1. Blur plat nomor kendaraan dan wajah pada foto asli menggunakan editor foto (GIMP, Photoshop, dll)
+2. Simpan foto yang sudah diburamkan di folder `foto-blur/` (format: JPG, JPEG, PNG, atau WebP)
+3. Jalankan skrip import:
+   ```bash
+   npm run import-photos
+   ```
+4. Skrip akan:
+   - Mengubah ukuran foto ke maksimal 2560px lebar
+   - Membuat thumbnail 400px
+   - Menghapus semua metadata EXIF/GPS
+   - Menghasilkan ID dan nama tampilan otomatis
+   - Membuat sambungan hotspot otomatis
+5. Foto yang sudah ada di `src/data/scenes.overrides.ts` tidak akan tertimpa
+
+**Catatan**: Folder `foto-asli/` berisi foto asli yang belum diburamkan dan TIDAK diproses oleh skrip. Folder ini hanya untuk backup lokal Anda.
+
 ## Struktur Folder
 
 ```text
+foto-asli/                           # Foto asli (disimpan di .gitignore)
 public/
-  images/                           # Foto dummy kampus lokal (bebas CORS untuk WebGL)
+  tour/                             # Foto yang sudah diproses untuk tur
+    thumbs/                         # Thumbnail untuk galeri
+  images/                           # Gambar untuk landing page
 src/
   components/
     ui/morph-gallery.tsx            # Galeri shader WebGL dengan transisi morph noise
     landing/Navbar.tsx              # Navbar fixed navy dengan branding & CTA Mulai Tur
     landing/Hero.tsx                # Hero layar penuh, marker pin, kontrol zoom, CTA
     landing/FloatingAreaGallery.tsx # Pembungkus MorphGallery mengambang + caption aktif
-    landing/MapToolbar.tsx          # Toolbar kontrol zoom, reset, dan fullscreen
     landing/MiniMap.tsx             # Kartu minimap udara di pojok kanan bawah
-  data/dummy.ts                     # Seluruh data dummy landing page
-  pages/Landing.tsx                 # Halaman utama (/)
-  pages/TourPlaceholder.tsx         # Halaman placeholder (/tour)
+    tour/
+      PhotoViewer.tsx               # Viewer untuk foto biasa (Street View style)
+      PhotoHotspot.tsx              # Panah chevron untuk navigasi
+      EditorMode.tsx               # Mode editor untuk penempatan hotspot (dev only)
+      PanoramaViewer.tsx           # Viewer untuk panorama 360° (legacy)
+      Hotspot3D.tsx                # Hotspot 3D untuk panorama (legacy)
+  data/
+    scenes.generated.json           # Data scene yang di-generate otomatis (auto-overwrite)
+    scenes.overrides.ts            # Override manual (tidak tertimpa skrip)
+    scenes.ts                       # Data scene final (merge generated + overrides)
+    dummy.ts                        # Data landing page
+  pages/
+    Landing.tsx                     # Halaman utama (/)
+    Tour.tsx                        # Halaman tur (/tour)
   lib/utils.ts                      # Helper cn (clsx + tailwind-merge)
   App.tsx, main.tsx, index.css
+scripts/
+  import-photos.mjs                 # Skrip untuk import dan proses foto
 ```
 
-## Daftar Data Dummy (`src/data/dummy.ts`)
+## Mode Editor (Development Only)
 
-Data berikut saat ini bersifat statis untuk kebutuhan Sprint awal dan akan diganti dengan integrasi API pada sprint berikutnya:
+Mode editor memungkinkan penempatan hotspot panah secara visual pada foto.
 
-- `areas`: daftar 4 area unggulan (`Gedung Utama`, `Ruang Kelas`, `Lobby`, `Perpustakaan`) beserta `src`, `thumb`, `alt`, dan deskripsi singkat.
-- `markers`: koordinat persentase dan informasi 4 penanda lokasi pada hero kampus (`left`, `top`, `name`, `subtitle`, `areaIndex`).
-- `heroMedia`: URL gambar latar hero dan gambar udara minimap beserta URL fallback.
+### Cara Menggunakan Mode Editor
 
-## Sumber Gambar Panorama 360°
+1. Buka halaman `/tour` di mode development
+2. Tekan `Ctrl+E` atau tambahkan `?edit=1` ke URL untuk mengaktifkan mode editor
+3. Klik pada foto untuk menempatkan penanda hotspot
+4. Koordinat X dan Y (dalam persen) akan ditampilkan
+5. Klik "Salin Snippet" untuk menyalin kode hotspot
+6. Tempel snippet ke `src/data/scenes.overrides.ts`
+7. Refresh halaman untuk melihat hotspot baru
 
-Semua gambar panorama di `public/panoramas/` adalah equirectangular 360° asli dengan rasio 2:1 (8192x4096), diambil dari **Poly Haven** di bawah lisensi **CC0 (Public Domain)**:
+Contoh snippet yang disalin:
+```typescript
+{ to: "", label: "", x: 52.3, y: 71.8, rotate: 0 },
+```
 
-| Scene | File | Sumber Poly Haven | Lisensi |
-|-------|------|-------------------|---------|
-| Lobby | `lobby.jpg` | [Newman Lobby](https://polyhaven.com/a/newman_lobby) oleh Savva Zakharov | CC0 |
-| Ruang Kelas | `ruang-kelas.jpg` | [School Hall](https://polyhaven.com/a/school_hall) oleh Dimitrios Savva & Jarod Guest | CC0 |
-| Perpustakaan | `perpustakaan.jpg` | [Reading Room](https://polyhaven.com/a/reading_room) oleh Greg Zaal | CC0 |
-| Gedung Utama | `gedung-utama.jpg` | [Blender Institute](https://polyhaven.com/a/blender_institute) oleh Greg Zaal | CC0 |
+Isi `to` dengan ID scene tujuan dan `label` dengan nama tujuan.
 
-**Lisensi CC0**: Aset ini bebas digunakan untuk tujuan komersial dan non-komersial, tanpa atribusi wajib. Untuk informasi lebih lanjut, kunjungi [Poly Haven License](https://polyhaven.com/license).
+## Peringatan Privasi
 
-Thumbnail di `public/images/` dibuat dari panorama yang sama dengan ukuran 400x200.
+**PENTING**: Foto-foto di dalam tur ini mungkin memperlihatkan:
+- Plat nomor kendaraan
+- Wajah orang
+
+Sebelum merilis ke publik, pastikan untuk:
+1. Meng blur plat nomor kendaraan pada foto asli
+2. Meng blur wajah orang pada foto asli
+3. Tidak mengunggah foto ke layanan pihak ketiga untuk diproses
+
+Untuk blur lokal, Anda dapat menggunakan alat seperti:
+- GIMP (gratis, open source)
+- Photoshop
+- Aplikasi editing foto lainnya
+
+## Struktur Data Scene
+
+Scene menggunakan discriminated union TypeScript:
+
+```typescript
+// Photo scene (foto biasa)
+interface PhotoScene {
+  type: "photo"
+  id: string
+  name: string
+  group: string
+  description: string
+  image: string
+  thumb: string
+  width: number
+  height: number
+  hotspots: PhotoHotspot[]
+}
+
+// Photo hotspot
+interface PhotoHotspot {
+  to: string           // ID scene tujuan
+  label: string        // Label tampilan
+  x: number           // Posisi X (persen 0-100)
+  y: number           // Posisi Y (persen 0-100)
+  rotate?: number     // Arah panah (derajat, 0 = atas)
+  auto?: boolean      // true jika auto-generated
+}
+```
+
+## Sumber Gambar
+
+Foto-foto kampus Fakultas Teknik UNNES diambil dari:
+- Gapura FT Depan
+- Gedung Dekanat
+- Gedung E1-E12
+- Gedung Magister
+- Gedung PKM
+- Masjid
+- Area parkir dan jalur akses
+
+## Lisensi
+
+Proyek ini dibuat untuk keperluan internal Fakultas Teknik UNNES.

@@ -3,10 +3,10 @@ import * as THREE from "three"
 import { Html } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { ArrowRight } from "lucide-react"
-import { type Hotspot } from "@/data/scenes"
+import type { PanoramaHotspot } from "@/data/scenes"
 
 interface Hotspot3DProps {
-  hotspot: Hotspot
+  hotspot: PanoramaHotspot
   onClick: () => void
 }
 
