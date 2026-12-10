@@ -133,6 +133,7 @@ export function Tour() {
           ref={photoRef}
           scene={currentScene as PhotoScene}
           onSceneChange={handleSceneChange}
+          showHotspots={false}
           onEditorClick={isEditorMode ? handleEditorClick : undefined}
           isEditorMode={isEditorMode}
         />
@@ -142,6 +143,7 @@ export function Tour() {
           initialSceneId={currentSceneId}
           activeSceneId={currentSceneId}
           onSceneChange={handleSceneChange}
+          showHotspots={false}
         />
       )}
 

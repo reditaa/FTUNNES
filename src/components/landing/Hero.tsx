@@ -74,6 +74,7 @@ export function Hero() {
         fetchPriority="high"
       />
       <div aria-hidden="true" className="landing-hero-scrim" />
+      <div aria-hidden="true" className="landing-hero-bottom-scrim" />
 
       <div className="landing-content">
         <h1 className="landing-title">

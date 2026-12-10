@@ -52,6 +52,22 @@
   );
 }
 
+.landing-hero-bottom-scrim {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.7) 35%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
 .landing-content {
   position: relative;
   z-index: 3;
@@ -68,8 +84,10 @@
 }
 
 .landing-title {
+  position: relative;
+  top: clamp(28px, 3.5svh, 40px);
   flex: none;
-  margin: 0;
+  margin: clamp(24px, 4vh, 48px) 0 0;
   color: #fff;
   font-family: "Archivo", sans-serif;
   font-size: clamp(2rem, 5vw, 4rem);

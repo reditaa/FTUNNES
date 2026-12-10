@@ -49,6 +49,7 @@ interface PanoramaContentProps {
   onCameraYawChange?: (yaw: number) => void
   isEditorMode?: boolean
   onEditorClick?: (yaw: number, pitch: number) => void
+  showHotspots?: boolean
 }
 
 function PanoramaContent({
@@ -60,6 +61,7 @@ function PanoramaContent({
   onCameraYawChange,
   isEditorMode = false,
   onEditorClick,
+  showHotspots = true,
 }: PanoramaContentProps) {
   const { camera } = useThree()
 
@@ -113,13 +115,14 @@ function PanoramaContent({
     <>
       <Suspense fallback={null}>
         <PanoramaSphere key={currentScene.id} imageUrl={currentScene.image} />
-        {currentScene.hotspots.map((hotspot) => (
+        {showHotspots &&
+          currentScene.hotspots.map((hotspot) => (
           <Hotspot3D
             key={`${hotspot.to}-${(hotspot as PanoramaHotspot).yaw}-${(hotspot as PanoramaHotspot).pitch}`}
             hotspot={hotspot as PanoramaHotspot}
             onClick={() => onSceneChange(hotspot.to, (hotspot as PanoramaHotspot).arriveYaw)}
           />
-        ))}
+          ))}
       </Suspense>
 
       {/* Editor mode click handler */}
@@ -161,10 +164,19 @@ interface PanoramaViewerProps {
   initialSceneId?: string
   activeSceneId?: string
   onSceneChange?: (sceneId: string) => void
+  showHotspots?: boolean
 }
 
 export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>(
-  ({ initialSceneId = "gerbang-utama", activeSceneId, onSceneChange }, ref) => {
+  (
+    {
+      initialSceneId = "gerbang-utama",
+      activeSceneId,
+      onSceneChange,
+      showHotspots = true,
+    },
+    ref
+  ) => {
     const [internalSceneId, setInternalSceneId] = useState(initialSceneId)
     const [isTransitioning, setIsTransitioning] = useState(false)
     const [autoRotate, setAutoRotate] = useState(false)
@@ -374,6 +386,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
             onCameraYawChange={(yaw) => setEditorYaw(yaw)}
             isEditorMode={isEditorMode}
             onEditorClick={handleEditorClick}
+            showHotspots={showHotspots}
           />
         </Canvas>
 

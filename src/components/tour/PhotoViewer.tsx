@@ -34,6 +34,7 @@ interface PhotoViewerProps {
   scene: PhotoScene
   markers?: JalanMarker[]
   clampHotspotsMargin?: number
+  showHotspots?: boolean
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
@@ -54,6 +55,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       scene,
       markers = [],
       clampHotspotsMargin,
+      showHotspots = true,
       onSceneChange,
       onEditorClick,
       isEditorMode = false,
@@ -298,6 +300,11 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
 
     // Compute off-screen hotspot edge indicators
     const updateEdgeIndicators = useCallback(() => {
+      if (!showHotspots || clampHotspotsMargin !== undefined) {
+        setEdgeIndicators([])
+        return
+      }
+
       const container = containerRef.current
       const imageEl = imageRef.current
       if (!container || !imageEl) return
@@ -340,7 +347,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       })
 
       setEdgeIndicators(nextIndicators)
-    }, [scene.hotspots])
+    }, [scene.hotspots, showHotspots, clampHotspotsMargin])
 
     useEffect(() => {
       const container = containerRef.current
@@ -362,7 +369,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     }, [])
 
     useEffect(() => {
-      if (clampHotspotsMargin !== undefined) {
+      if (!showHotspots || clampHotspotsMargin !== undefined) {
         setEdgeIndicators([])
         return
       }
@@ -372,7 +379,14 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         cancelAnimationFrame(id)
         window.removeEventListener("resize", updateEdgeIndicators)
       }
-    }, [updateEdgeIndicators, zoom, position, scene.id, clampHotspotsMargin])
+    }, [
+      updateEdgeIndicators,
+      zoom,
+      position,
+      scene.id,
+      clampHotspotsMargin,
+      showHotspots,
+    ])
 
     const transformStyle = {
       transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
@@ -545,7 +559,8 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
             })}
 
             {/* Hotspots Panah (mode default /tour) */}
-            {clampHotspotsMargin === undefined &&
+            {showHotspots &&
+              clampHotspotsMargin === undefined &&
               scene.hotspots
                 .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
                 .map((hotspot, index) => {
@@ -574,7 +589,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         </div>
 
         {/* Hotspots Panah dijepit ke area terlihat (mode /jalan, lapisan paling atas) */}
-        {clampHotspotsMargin !== undefined && (
+        {showHotspots && clampHotspotsMargin !== undefined && (
           <div className="pointer-events-none fixed inset-0 z-30">
             {scene.hotspots
               .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
@@ -618,7 +633,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         )}
 
         {/* Off-screen hotspot edge indicators */}
-        {edgeIndicators.map((ind) => {
+        {showHotspots && edgeIndicators.map((ind) => {
           const posStyle: React.CSSProperties =
             ind.edge === "left"
               ? { left: 12, top: ind.y, transform: "translateY(-50%)" }
@@ -663,7 +678,9 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                 Seret untuk menggeser • Scroll/cubit untuk zoom
               </p>
               <p className="mt-1 text-xs text-white/80 sm:text-sm">
-                Klik panah atau label gedung untuk berpindah
+                {showHotspots
+                  ? "Klik panah atau label gedung untuk berpindah"
+                  : "Pilih scene dari daftar untuk berpindah"}
               </p>
             </div>
           </div>
