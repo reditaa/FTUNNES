@@ -159,19 +159,31 @@ export function Hero() {
             </h1>
           </div>
 
-          <div className="mt-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
-            <Link
-              to={`/tour?scene=${activeArea.id}`}
-              className="group inline-flex shrink-0 items-center gap-3 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-[#0b1f3f] shadow-2xl shadow-black/40 transition-all duration-300 hover:bg-slate-50 hover:shadow-2xl hover:shadow-[#1e6fe8]/20 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:text-base"
-            >
-              <span className="flex size-8 items-center justify-center rounded-full bg-[#1e6fe8] text-white shadow-lg transition-all duration-300 group-hover:bg-[#1e7aef] group-hover:shadow-[#1e6fe8]/50">
-                <Play className="size-4 fill-current group-hover:scale-110 transition-transform" aria-hidden="true" />
-              </span>
-              <span>Mulai Tur Sekarang</span>
-              <ChevronRight className="size-4 text-[#1e6fe8] transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
+          <div className="mt-8 flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:gap-6">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Tombol utama baru: Mulai Tur -> /jalan */}
+              <Link
+                to="/jalan"
+                className="group inline-flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0b1f3f] shadow-2xl shadow-black/40 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-[#1e6fe8]/25 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-6 sm:py-3.5 sm:text-base"
+              >
+                <span className="flex size-8 items-center justify-center rounded-full bg-[#1e6fe8] text-white shadow-lg transition-all duration-300 group-hover:bg-[#1e7aef] group-hover:shadow-[#1e6fe8]/50">
+                  <Play className="size-4 fill-current transition-transform group-hover:scale-110" aria-hidden="true" />
+                </span>
+                <span>Mulai Tur</span>
+                <ChevronRight className="size-4 text-[#1e6fe8] transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
 
-            <p className="max-w-xs text-sm leading-relaxed text-white/95 drop-shadow-md font-medium">
+              {/* Tombol lama diganti teks: Jelajah Scene FT -> /tour */}
+              <Link
+                to={`/tour?scene=${activeArea.id}`}
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-slate-900/60 px-5 py-3 text-sm font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-white/50 hover:bg-slate-900/80 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-6 sm:py-3.5 sm:text-base"
+              >
+                <span>Jelajah Scene FT</span>
+                <ChevronRight className="size-4 text-white/80" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <p className="max-w-xs text-sm font-medium leading-relaxed text-white/95 drop-shadow-md">
               Rasakan pengalaman tur virtual menjelajahi setiap sudut kampus kami.
             </p>
           </div>

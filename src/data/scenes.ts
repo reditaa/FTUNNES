@@ -6,6 +6,7 @@ export interface PhotoHotspot {
   y: number // percentage 0-100
   rotate?: number // direction in degrees (0 = up/forward, positive clockwise)
   scale?: number
+  pending?: boolean // true if the hotspot destination is not available yet
   auto?: boolean // true if auto-generated
 }
 

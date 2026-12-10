@@ -28,6 +28,10 @@
   --input: oklch(0.922 0 0);
   --ring: oklch(0.55 0.2 256);
   --radius: 0.75rem;
+  --arrow-color: #FF8A00;
+  --arrow-hover-color: #FFB02E;
+  --arrow-secondary-color: rgba(255, 176, 46, 0.4);
+  --arrow-glow: rgba(255, 138, 0, 0.55);
 }
 
 html,
@@ -57,6 +61,49 @@ html {
   animation: floatSlow 6s ease-in-out infinite;
 }
 
+@keyframes arrowBlink {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes arrowGlowPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes arrowNudge {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-arrow-blink {
+  animation: arrowBlink 1s ease-in-out infinite;
+}
+
+.animate-arrow-glow {
+  animation: arrowGlowPulse 1.6s ease-out infinite;
+}
+
+.animate-arrow-nudge {
+  animation: arrowNudge 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -64,7 +111,18 @@ html {
 
   .animate-float-slow,
   .animate-ping,
-  .animate-pulse {
+  .animate-pulse,
+  .animate-arrow-blink,
+  .animate-arrow-nudge {
     animation: none !important;
+  }
+
+  .animate-arrow-blink {
+    opacity: 1 !important;
+  }
+
+  .animate-arrow-glow {
+    animation: none !important;
+    display: none !important;
   }
 }

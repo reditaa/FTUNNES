@@ -1,6 +1,26 @@
-import { useState, useEffect, useRef, useCallback, useImperativeHandle, forwardRef } from "react"
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useImperativeHandle,
+  forwardRef,
+} from "react"
+import {
+  ArrowUpRight,
+  Building2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Info,
+} from "lucide-react"
 import type { PhotoScene, PhotoHotspot } from "@/data/scenes"
-import { PhotoHotspot as PhotoHotspotComponent } from "./PhotoHotspot"
+import type { JalanMarker } from "@/data/jalan"
+import {
+  PhotoHotspot as PhotoHotspotComponent,
+  type HotspotLabelPlacement,
+} from "./PhotoHotspot"
 import { cn } from "@/lib/utils"
 
 export interface PhotoViewerRef {
@@ -11,56 +31,120 @@ export interface PhotoViewerRef {
 
 interface PhotoViewerProps {
   scene: PhotoScene
+  markers?: JalanMarker[]
+  clampHotspotsMargin?: number
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
 }
 
+interface EdgeIndicator {
+  key: string
+  label: string
+  to: string
+  edge: "left" | "right" | "top" | "bottom"
+  x: number
+  y: number
+}
+
 export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
-  ({ scene, onSceneChange, onEditorClick, isEditorMode = false }, ref) => {
+  (
+    {
+      scene,
+      markers = [],
+      clampHotspotsMargin,
+      onSceneChange,
+      onEditorClick,
+      isEditorMode = false,
+    },
+    ref
+  ) => {
     const [zoom, setZoom] = useState(1)
     const [position, setPosition] = useState({ x: 0, y: 0 })
     const [isDragging, setIsDragging] = useState(false)
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
     const [showInstructions, setShowInstructions] = useState(true)
-    const [isLoading, setIsLoading] = useState(true)
-    const [prevSceneImage, setPrevSceneImage] = useState<string | null>(null)
-    const [isTransitioning, setIsTransitioning] = useState(false)
-    
+    const [isInitialLoading, setIsInitialLoading] = useState(true)
+
+    // Cross-fade state without black screen
+    const [activeImage, setActiveImage] = useState(scene.image)
+    const [outgoingImage, setOutgoingImage] = useState<string | null>(null)
+    const [incomingVisible, setIncomingVisible] = useState(true)
+    const [edgeIndicators, setEdgeIndicators] = useState<EdgeIndicator[]>([])
+    const [viewportSize, setViewportSize] = useState({
+      width: typeof window !== "undefined" ? window.innerWidth : 1280,
+      height: typeof window !== "undefined" ? window.innerHeight : 720,
+    })
+
     const containerRef = useRef<HTMLDivElement>(null)
-    const imageRef = useRef<HTMLImageElement>(null)
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const imageRef = useRef<HTMLDivElement>(null)
+    const pinchStartDistRef = useRef<number | null>(null)
+    const pinchStartZoomRef = useRef(1)
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-    // Reset when scene changes
+    // Reset zoom/pan and run smooth forward zoom + cross-fade on scene change
     useEffect(() => {
-      if (prevSceneImage !== scene.image) {
-        setIsTransitioning(true)
-        setPrevSceneImage(scene.image)
-        setTimeout(() => setIsTransitioning(false), prefersReducedMotion ? 300 : 700)
+      setZoom(1)
+      setPosition({ x: 0, y: 0 })
+
+      if (scene.image === activeImage) return
+
+      setOutgoingImage(activeImage)
+      setActiveImage(scene.image)
+      setIncomingVisible(false)
+
+      let cancelled = false
+      const img = new Image()
+      img.onload = () => {
+        if (cancelled) return
+        requestAnimationFrame(() => {
+          if (!cancelled) setIncomingVisible(true)
+        })
       }
-    }, [scene.image, prevSceneImage, prefersReducedMotion])
+      img.onerror = () => {
+        if (!cancelled) setIncomingVisible(true)
+      }
+      img.src = scene.image
 
-    // Handle image load
+      const clearTimer = window.setTimeout(
+        () => {
+          if (!cancelled) {
+            setOutgoingImage(null)
+          }
+        },
+        prefersReducedMotion ? 150 : 520
+      )
+
+      return () => {
+        cancelled = true
+        window.clearTimeout(clearTimer)
+      }
+    }, [scene.id, scene.image, activeImage, prefersReducedMotion])
+
     const handleImageLoad = useCallback(() => {
-      setIsLoading(false)
+      setIsInitialLoading(false)
+      setIncomingVisible(true)
     }, [])
 
-    // Handle image error
     const handleImageError = useCallback(() => {
-      setIsLoading(false)
+      setIsInitialLoading(false)
+      setIncomingVisible(true)
     }, [])
 
-    // Zoom in
     const zoomIn = useCallback(() => {
-      setZoom((prev) => Math.min(2, prev + 0.25))
+      setZoom((prev) => Math.min(2, Number((prev + 0.25).toFixed(2))))
     }, [])
 
-    // Zoom out
     const zoomOut = useCallback(() => {
-      setZoom((prev) => Math.max(1, prev - 0.25))
+      setZoom((prev) => {
+        const next = Math.max(1, Number((prev - 0.25).toFixed(2)))
+        if (next === 1) setPosition({ x: 0, y: 0 })
+        return next
+      })
     }, [])
 
-    // Reset view
     const resetView = useCallback(() => {
       setZoom(1)
       setPosition({ x: 0, y: 0 })
@@ -72,170 +156,510 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       resetView,
     }))
 
-    // Calculate max position based on zoom
-    const getMaxPosition = useCallback(() => {
-      if (!containerRef.current || !imageRef.current) return { x: 0, y: 0 }
-      
-      const containerRect = containerRef.current.getBoundingClientRect()
-      const imageRect = imageRef.current.getBoundingClientRect()
-      
-      const maxX = Math.max(0, (imageRect.width - containerRect.width) / 2)
-      const maxY = Math.max(0, (imageRect.height - containerRect.height) / 2)
-      
+    const getMaxPosition = useCallback((currentZoom: number) => {
+      if (!containerRef.current) return { x: 0, y: 0 }
+      const rect = containerRef.current.getBoundingClientRect()
+      const maxX = Math.max(0, (rect.width * currentZoom - rect.width) / 2)
+      const maxY = Math.max(0, (rect.height * currentZoom - rect.height) / 2)
       return { x: maxX, y: maxY }
     }, [])
 
-    // Handle mouse down
-    const handleMouseDown = useCallback((e: React.MouseEvent) => {
-      if (isEditorMode) return
-      setIsDragging(true)
-      setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y })
-    }, [position, isEditorMode])
+    const clampPosition = useCallback(
+      (x: number, y: number, currentZoom: number) => {
+        const maxPos = getMaxPosition(currentZoom)
+        return {
+          x: Math.max(-maxPos.x, Math.min(maxPos.x, x)),
+          y: Math.max(-maxPos.y, Math.min(maxPos.y, y)),
+        }
+      },
+      [getMaxPosition]
+    )
 
-    // Handle mouse move
-    const handleMouseMove = useCallback((e: React.MouseEvent) => {
-      if (!isDragging || isEditorMode) return
-      
-      const newX = e.clientX - dragStart.x
-      const newY = e.clientY - dragStart.y
-      
-      const maxPos = getMaxPosition()
-      
-      setPosition({
-        x: Math.max(-maxPos.x, Math.min(maxPos.x, newX)),
-        y: Math.max(-maxPos.y, Math.min(maxPos.y, newY)),
-      })
-    }, [isDragging, dragStart, getMaxPosition, isEditorMode])
+    // Mouse pan
+    const handleMouseDown = useCallback(
+      (e: React.MouseEvent) => {
+        if (isEditorMode) return
+        setIsDragging(true)
+        setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y })
+      },
+      [position, isEditorMode]
+    )
 
-    // Handle mouse up
+    const handleMouseMove = useCallback(
+      (e: React.MouseEvent) => {
+        if (!isDragging || isEditorMode) return
+        setPosition(
+          clampPosition(e.clientX - dragStart.x, e.clientY - dragStart.y, zoom)
+        )
+      },
+      [isDragging, dragStart, clampPosition, zoom, isEditorMode]
+    )
+
     const handleMouseUp = useCallback(() => {
       setIsDragging(false)
     }, [])
 
-    // Handle wheel zoom
-    const handleWheel = useCallback((e: WheelEvent) => {
-      e.preventDefault()
-      const delta = e.deltaY > 0 ? -0.25 : 0.25
-      setZoom((prev) => Math.max(1, Math.min(2, prev + delta)))
+    // Touch pan & pinch zoom
+    const handleTouchStart = useCallback(
+      (e: React.TouchEvent) => {
+        if (isEditorMode) return
+        if (e.touches.length === 1) {
+          const t = e.touches[0]
+          setIsDragging(true)
+          setDragStart({ x: t.clientX - position.x, y: t.clientY - position.y })
+        } else if (e.touches.length === 2) {
+          setIsDragging(false)
+          const dx = e.touches[0].clientX - e.touches[1].clientX
+          const dy = e.touches[0].clientY - e.touches[1].clientY
+          pinchStartDistRef.current = Math.hypot(dx, dy)
+          pinchStartZoomRef.current = zoom
+        }
+      },
+      [isEditorMode, position, zoom]
+    )
+
+    const handleTouchMove = useCallback(
+      (e: React.TouchEvent) => {
+        if (isEditorMode) return
+        if (e.touches.length === 1 && isDragging) {
+          const t = e.touches[0]
+          setPosition(
+            clampPosition(t.clientX - dragStart.x, t.clientY - dragStart.y, zoom)
+          )
+        } else if (e.touches.length === 2 && pinchStartDistRef.current) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX
+          const dy = e.touches[0].clientY - e.touches[1].clientY
+          const dist = Math.hypot(dx, dy)
+          const ratio = dist / pinchStartDistRef.current
+          const nextZoom = Math.max(
+            1,
+            Math.min(2, Number((pinchStartZoomRef.current * ratio).toFixed(2)))
+          )
+          setZoom(nextZoom)
+          setPosition((prev) => clampPosition(prev.x, prev.y, nextZoom))
+        }
+      },
+      [isEditorMode, isDragging, dragStart, clampPosition, zoom]
+    )
+
+    const handleTouchEnd = useCallback(() => {
+      setIsDragging(false)
+      pinchStartDistRef.current = null
     }, [])
 
-    // Add wheel listener
+    // Wheel zoom
+    const handleWheel = useCallback(
+      (e: WheelEvent) => {
+        e.preventDefault()
+        const delta = e.deltaY > 0 ? -0.25 : 0.25
+        setZoom((prev) => {
+          const next = Math.max(1, Math.min(2, Number((prev + delta).toFixed(2))))
+          setPosition((pos) => clampPosition(pos.x, pos.y, next))
+          return next
+        })
+      },
+      [clampPosition]
+    )
+
     useEffect(() => {
       const container = containerRef.current
-      if (container) {
-        container.addEventListener("wheel", handleWheel, { passive: false })
-        return () => container.removeEventListener("wheel", handleWheel)
-      }
+      if (!container) return
+      container.addEventListener("wheel", handleWheel, { passive: false })
+      return () => container.removeEventListener("wheel", handleWheel)
     }, [handleWheel])
 
-    // Handle click on photo for editor mode
-    const handlePhotoClick = useCallback((e: React.MouseEvent) => {
-      if (!isEditorMode || !onEditorClick || !imageRef.current) return
-      
-      const rect = imageRef.current.getBoundingClientRect()
-      const x = ((e.clientX - rect.left) / rect.width) * 100
-      const y = ((e.clientY - rect.top) / rect.height) * 100
-      
-      onEditorClick(x, y)
-    }, [isEditorMode, onEditorClick])
+    // Editor click
+    const handlePhotoClick = useCallback(
+      (e: React.MouseEvent) => {
+        if (!isEditorMode || !onEditorClick || !imageRef.current) return
+        const rect = imageRef.current.getBoundingClientRect()
+        const x = ((e.clientX - rect.left) / rect.width) * 100
+        const y = ((e.clientY - rect.top) / rect.height) * 100
+        onEditorClick(x, y)
+      },
+      [isEditorMode, onEditorClick]
+    )
 
     // Hide instructions after delay
     useEffect(() => {
-      const timer = setTimeout(() => setShowInstructions(false), 5000)
-      return () => clearTimeout(timer)
+      const timer = window.setTimeout(() => setShowInstructions(false), 4500)
+      return () => window.clearTimeout(timer)
     }, [])
 
     // Escape key to reset view
     useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          resetView()
-        }
+        if (e.key === "Escape") resetView()
       }
       window.addEventListener("keydown", handleKeyDown)
       return () => window.removeEventListener("keydown", handleKeyDown)
     }, [resetView])
 
-    // Calculate image transform
+    // Compute off-screen hotspot edge indicators
+    const updateEdgeIndicators = useCallback(() => {
+      const container = containerRef.current
+      const imageEl = imageRef.current
+      if (!container || !imageEl) return
+
+      const cRect = container.getBoundingClientRect()
+      const iRect = imageEl.getBoundingClientRect()
+      const padX = 28
+      const padTop = 76
+      const padBottom = 28
+
+      const nextIndicators: EdgeIndicator[] = []
+
+      scene.hotspots
+        .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
+        .forEach((hotspot, idx) => {
+        const sx = iRect.left + (hotspot.x / 100) * iRect.width
+        const sy = iRect.top + (hotspot.y / 100) * iRect.height
+
+        const outLeft = sx < cRect.left + padX
+        const outRight = sx > cRect.right - padX
+        const outTop = sy < cRect.top + padTop
+        const outBottom = sy > cRect.bottom - padBottom
+
+        if (!outLeft && !outRight && !outTop && !outBottom) return
+
+        let edge: EdgeIndicator["edge"] = "left"
+        if (outLeft) edge = "left"
+        else if (outRight) edge = "right"
+        else if (outTop) edge = "top"
+        else edge = "bottom"
+
+        nextIndicators.push({
+          key: `${hotspot.to}-${idx}`,
+          label: hotspot.label,
+          to: hotspot.to,
+          edge,
+          x: Math.max(cRect.left + 72, Math.min(cRect.right - 72, sx)),
+          y: Math.max(cRect.top + 84, Math.min(cRect.bottom - 36, sy)),
+        })
+      })
+
+      setEdgeIndicators(nextIndicators)
+    }, [scene.hotspots])
+
+    useEffect(() => {
+      const container = containerRef.current
+      if (!container) return
+      const syncSize = () => {
+        const rect = container.getBoundingClientRect()
+        if (rect.width > 0 && rect.height > 0) {
+          setViewportSize({ width: rect.width, height: rect.height })
+        }
+      }
+      syncSize()
+      const ro = new ResizeObserver(syncSize)
+      ro.observe(container)
+      window.addEventListener("resize", syncSize)
+      return () => {
+        ro.disconnect()
+        window.removeEventListener("resize", syncSize)
+      }
+    }, [])
+
+    useEffect(() => {
+      if (clampHotspotsMargin !== undefined) {
+        setEdgeIndicators([])
+        return
+      }
+      const id = requestAnimationFrame(updateEdgeIndicators)
+      window.addEventListener("resize", updateEdgeIndicators)
+      return () => {
+        cancelAnimationFrame(id)
+        window.removeEventListener("resize", updateEdgeIndicators)
+      }
+    }, [updateEdgeIndicators, zoom, position, scene.id, clampHotspotsMargin])
+
     const transformStyle = {
       transform: `translate(${position.x}px, ${position.y}px) scale(${zoom})`,
       transition: isDragging ? "none" : "transform 0.2s ease-out",
     }
 
-    // Hotspot positions (transformed with the image)
     const getHotspotStyle = useCallback((hotspot: PhotoHotspot) => {
       return {
         left: `${hotspot.x}%`,
         top: `${hotspot.y}%`,
-        transform: `rotate(${hotspot.rotate || 0}deg)`,
+        transform: "translate(-50%, -50%)",
       }
     }, [])
+
+    const isBackArrowHotspot = useCallback(
+      (hotspot: PhotoHotspot) => {
+        const rot = (((hotspot.rotate || 0) % 360) + 360) % 360
+        const hasMatchingChip = markers.some((m) => m.to === hotspot.to)
+        return (
+          hasMatchingChip ||
+          (rot >= 135 && rot <= 225) ||
+          hotspot.label.toLowerCase().includes("kembali")
+        )
+      },
+      [markers]
+    )
+
+    const getLabelPlacement = useCallback(
+      (
+        screenX: number,
+        screenY: number,
+        hotspot: PhotoHotspot
+      ): HotspotLabelPlacement => {
+        const { width } = viewportSize
+        const hasMarkerAbove = markers.some(
+          (m) =>
+            Math.abs(m.x - hotspot.x) < 16 &&
+            m.y < hotspot.y &&
+            hotspot.y - m.y < 18
+        )
+
+        if (hasMarkerAbove || screenY < 130) {
+          return screenX > width * 0.62 ? "left" : "right"
+        }
+        if (screenX < 150) return "top-right"
+        if (screenX > width - 150) return "top-left"
+        return "top"
+      },
+      [markers, viewportSize]
+    )
+
+    const getMarkerTransform = (x: number) => {
+      if (x < 20) return "translate(0%, -50%)"
+      if (x >= 75) return "translate(-100%, -50%)"
+      return "translate(-50%, -50%)"
+    }
 
     return (
       <div
         ref={containerRef}
-        className="fixed inset-0 h-dvh w-screen overflow-hidden bg-black"
+        className="fixed inset-0 h-dvh w-screen touch-none overflow-hidden bg-slate-950 select-none"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
         {/* Photo container */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             ref={imageRef}
-            className={cn(
-              "relative transition-transform duration-200",
-              isTransitioning && !prefersReducedMotion && "scale-112 opacity-0"
-            )}
+            className="relative"
             style={transformStyle}
           >
+            {/* Outgoing image underneath (prevents black screen on transition) */}
+            {outgoingImage && (
+              <img
+                src={outgoingImage}
+                alt=""
+                aria-hidden="true"
+                className={cn(
+                  "pointer-events-none absolute inset-0 max-w-none max-h-none object-cover transition-transform duration-500 ease-out motion-reduce:transition-none",
+                  !prefersReducedMotion && "scale-105"
+                )}
+                style={{
+                  width: "100vw",
+                  height: "100dvh",
+                  objectFit: "cover",
+                }}
+              />
+            )}
+
+            {/* Active / Incoming image */}
             <img
-              src={scene.image}
+              src={activeImage}
               alt={scene.name}
               loading="eager"
               decoding="async"
+              draggable={false}
               onLoad={handleImageLoad}
               onError={handleImageError}
               onClick={handlePhotoClick}
-              className="max-w-none max-h-none object-cover"
+              className={cn(
+                "relative max-w-none max-h-none object-cover transition-all duration-500 ease-out motion-reduce:transition-none",
+                incomingVisible ? "opacity-100 scale-100" : "opacity-0 scale-105"
+              )}
               style={{
                 width: "100vw",
                 height: "100dvh",
                 objectFit: "cover",
               }}
             />
-            
-            {/* Hotspots */}
-            {scene.hotspots.map((hotspot, index) => (
-              <div
-                key={`${hotspot.to}-${index}`}
-                className="absolute"
-                style={getHotspotStyle(hotspot)}
-              >
-                <PhotoHotspotComponent
-                  hotspot={hotspot}
-                  onClick={() => onSceneChange(hotspot.to)}
-                />
-              </div>
-            ))}
+
+            {/* Label / Chip Gedung */}
+            {markers.map((marker, index) => {
+              const targetTo = marker.to
+              const isClickable = Boolean(targetTo && targetTo !== scene.id)
+              const isInfo = marker.kind === "info"
+              const MarkerIcon = isInfo ? Info : Building2
+              return (
+                <div
+                  key={`${marker.label}-${index}`}
+                  className="absolute z-10"
+                  style={{
+                    left: `${marker.x}%`,
+                    top: `${marker.y}%`,
+                    transform: getMarkerTransform(marker.x),
+                  }}
+                >
+                  {isClickable && targetTo ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSceneChange(targetTo)
+                      }}
+                      aria-label={`Pindah ke ${marker.label}`}
+                      className="animate-float-slow group flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
+                    >
+                      <MarkerIcon className="size-3.5 shrink-0 text-sky-300 group-hover:text-white sm:size-4" aria-hidden="true" />
+                      <span className="whitespace-nowrap">{marker.label}</span>
+                      <ArrowUpRight className="size-3.5 shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <div
+                      aria-label={`${isInfo ? "Informasi" : "Lokasi saat ini"}: ${marker.label}`}
+                      className={cn(
+                        "animate-float-slow flex items-center gap-2 rounded-full border bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md sm:px-3.5 sm:text-sm",
+                        isInfo ? "border-sky-300/45" : "border-amber-300/45"
+                      )}
+                    >
+                      <MarkerIcon
+                        className={cn(
+                          "size-3.5 shrink-0 sm:size-4",
+                          isInfo ? "text-sky-300" : "text-amber-400"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="whitespace-nowrap">{marker.label}</span>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            {/* Hotspots Panah (mode default /tour) */}
+            {clampHotspotsMargin === undefined &&
+              scene.hotspots
+                .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
+                .map((hotspot, index) => {
+                const { width, height } = viewportSize
+                const screenX =
+                  width / 2 + position.x + (hotspot.x / 100 - 0.5) * width * zoom
+                const screenY =
+                  height / 2 + position.y + (hotspot.y / 100 - 0.5) * height * zoom
+                return (
+                  <div
+                    key={`${hotspot.to}-${index}`}
+                    className="absolute z-10"
+                    style={getHotspotStyle(hotspot)}
+                  >
+                    <PhotoHotspotComponent
+                      hotspot={hotspot}
+                      isBackArrow={isBackArrowHotspot(hotspot)}
+                      labelPlacement={getLabelPlacement(screenX, screenY, hotspot)}
+                      sceneKey={scene.id}
+                      onClick={() => onSceneChange(hotspot.to)}
+                    />
+                  </div>
+                )
+              })}
           </div>
         </div>
 
-        {/* Loading indicator */}
-        {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black">
-            <div className="text-white text-lg">Memuat...</div>
+        {/* Hotspots Panah dijepit ke area terlihat (mode /jalan, lapisan paling atas) */}
+        {clampHotspotsMargin !== undefined && (
+          <div className="pointer-events-none fixed inset-0 z-30">
+            {scene.hotspots
+              .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
+              .map((hotspot, index) => {
+              const { width, height } = viewportSize
+              const margin = clampHotspotsMargin
+              const rawX =
+                width / 2 + position.x + (hotspot.x / 100 - 0.5) * width * zoom
+              const rawY =
+                height / 2 + position.y + (hotspot.y / 100 - 0.5) * height * zoom
+              const clampedX = Math.max(
+                margin,
+                Math.min(Math.max(margin, width - margin), rawX)
+              )
+              const clampedY = Math.max(
+                margin,
+                Math.min(Math.max(margin, height - margin), rawY)
+              )
+
+              return (
+                <div
+                  key={`${hotspot.to}-${index}`}
+                  className="pointer-events-auto absolute z-30"
+                  style={{
+                    left: clampedX,
+                    top: clampedY,
+                    transform: "translate(-50%, -50%)",
+                  }}
+                >
+                  <PhotoHotspotComponent
+                    hotspot={hotspot}
+                    isBackArrow={isBackArrowHotspot(hotspot)}
+                    labelPlacement={getLabelPlacement(clampedX, clampedY, hotspot)}
+                    sceneKey={scene.id}
+                    onClick={() => onSceneChange(hotspot.to)}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Off-screen hotspot edge indicators */}
+        {edgeIndicators.map((ind) => {
+          const posStyle: React.CSSProperties =
+            ind.edge === "left"
+              ? { left: 12, top: ind.y, transform: "translateY(-50%)" }
+              : ind.edge === "right"
+                ? { right: 12, top: ind.y, transform: "translateY(-50%)" }
+                : ind.edge === "top"
+                  ? { top: 76, left: ind.x, transform: "translateX(-50%)" }
+                  : { bottom: 16, left: ind.x, transform: "translateX(-50%)" }
+
+          return (
+            <button
+              key={ind.key}
+              type="button"
+              onClick={() => onSceneChange(ind.to)}
+              style={posStyle}
+              aria-label={`Arah ke ${ind.label}`}
+              className="fixed z-20 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:bg-[#1e6fe8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {ind.edge === "left" && <ChevronLeft className="size-4" aria-hidden="true" />}
+              {ind.edge === "top" && <ChevronUp className="size-4" aria-hidden="true" />}
+              {ind.edge === "bottom" && <ChevronDown className="size-4" aria-hidden="true" />}
+              <span className="max-w-[140px] truncate">{ind.label}</span>
+              {ind.edge === "right" && <ChevronRight className="size-4" aria-hidden="true" />}
+            </button>
+          )
+        })}
+
+        {/* Initial loading indicator only */}
+        {isInitialLoading && !outgoingImage && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/70">
+            <div className="rounded-full border border-white/15 bg-slate-900/80 px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md">
+              Memuat foto lokasi...
+            </div>
           </div>
         )}
 
         {/* Instructions overlay */}
         {showInstructions && !isEditorMode && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50">
-            <div className="rounded-2xl bg-white/10 p-6 text-center text-white backdrop-blur-md">
-              <p className="text-lg font-semibold">Seret untuk menggeser</p>
-              <p className="text-sm opacity-90">Scroll/cubit untuk zoom</p>
-              <p className="text-sm opacity-90">Klik panah untuk berpindah</p>
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <div className="rounded-2xl border border-white/15 bg-slate-900/65 px-6 py-4 text-center text-white shadow-2xl backdrop-blur-md">
+              <p className="text-sm font-semibold sm:text-base">
+                Seret untuk menggeser • Scroll/cubit untuk zoom
+              </p>
+              <p className="mt-1 text-xs text-white/80 sm:text-sm">
+                Klik panah atau label gedung untuk berpindah
+              </p>
             </div>
           </div>
         )}
