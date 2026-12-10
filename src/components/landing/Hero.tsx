@@ -169,7 +169,7 @@ export function Hero() {
           <div className="landing-enter landing-enter--2">
             <h1 className="landing-hero-title font-extrabold text-white drop-shadow-[0_3px_18px_rgba(0,0,0,.7)]">
               Jelajahi Fakultas Teknik
-              <span className="block text-[var(--landing-accent)]">UNNES dalam 3D</span>
+              <span className="block text-[var(--landing-accent)]">UNNES</span>
             </h1>
           </div>
 
