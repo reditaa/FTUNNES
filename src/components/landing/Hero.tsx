@@ -1,214 +1,269 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
-import { ChevronRight, MapPin, Play } from "lucide-react"
-import { areas, heroMedia } from "@/data/dummy"
-import { scenes } from "@/data/scenes"
-import { FloatingAreaGallery } from "@/components/landing/FloatingAreaGallery"
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type SyntheticEvent,
+  type TransitionEvent,
+} from "react"
+import { Link } from "react-router-dom"
+import { ArrowRight } from "lucide-react"
+import { jalanScenes, type JalanScene } from "@/data/jalan"
 import { MiniMap } from "@/components/landing/MiniMap"
-import { cn } from "@/lib/utils"
+import "./landing.css"
+
+const HERO_SCENE_IDS = ["gapuraftdepan", "gddekanat", "gdmagister", "gde1"]
+const ROUTE_SCENE_IDS = [
+  "gapuraftdepan",
+  "masjid-arahdekanat",
+  "arahgddekanat-e5",
+  "gdpenghubunge3-e12",
+  "gde3",
+  "arahgddekanat-2",
+]
+const ROUTE_LABELS = [
+  "GAPURA",
+  "MASJID",
+  "DEKANAT / E5",
+  "PENGHUBUNG",
+  "GEDUNG E3",
+  "DEKANAT (2)",
+]
+
+function getJalanScene(id: string): JalanScene {
+  const scene = jalanScenes.find((item) => item.id === id)
+  if (!scene) {
+    throw new Error(`Landing route references missing /jalan scene "${id}"`)
+  }
+  return scene
+}
+
+const heroScenes = HERO_SCENE_IDS.map(getJalanScene)
+const mobileHeroScene = getJalanScene("gdmagister")
+const routeScenes = ROUTE_SCENE_IDS.map(getJalanScene)
 
 export function Hero() {
-  const [searchParams] = useSearchParams()
-  const [activeAreaId, setActiveAreaId] = useState(() => {
-    const sceneParam = searchParams.get("scene")
-    const validArea = areas.find((a) => a.id === sceneParam)
-    return validArea?.id || areas[0].id
-  })
-  const [bgImages, setBgImages] = useState({
-    current: areas[0].heroImage,
-    next: null as string | null,
-  })
-  const [isTransitioning, setIsTransitioning] = useState(false)
-  const [isNextImageLoaded, setIsNextImageLoaded] = useState(false)
-  const transitionTimeoutRef = useRef<number | null>(null)
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
-  const activeArea = areas.find((a) => a.id === activeAreaId) || areas[0]
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [nextIndex, setNextIndex] = useState<number | null>(null)
+  const [nextLoaded, setNextLoaded] = useState(false)
+  const [isCompact, setIsCompact] = useState(() =>
+    window.matchMedia("(max-width: 639px)").matches
+  )
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+  const activeIndexRef = useRef(0)
+  const pendingIndexRef = useRef<number | null>(null)
 
   useEffect(() => {
-    areas.forEach((area) => {
-      const img = new Image()
-      img.src = area.heroImage
-    })
-    return () => {
-      if (transitionTimeoutRef.current !== null) {
-        window.clearTimeout(transitionTimeoutRef.current)
+    const compactQuery = window.matchMedia("(max-width: 639px)")
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const updatePreferences = () => {
+      setIsCompact(compactQuery.matches)
+      setPrefersReducedMotion(reducedMotionQuery.matches)
+      if (reducedMotionQuery.matches && pendingIndexRef.current !== null) {
+        const next = pendingIndexRef.current
+        activeIndexRef.current = next
+        pendingIndexRef.current = null
+        setActiveIndex(next)
+        setNextIndex(null)
+        setNextLoaded(false)
       }
+    }
+
+    compactQuery.addEventListener("change", updatePreferences)
+    reducedMotionQuery.addEventListener("change", updatePreferences)
+    return () => {
+      compactQuery.removeEventListener("change", updatePreferences)
+      reducedMotionQuery.removeEventListener("change", updatePreferences)
     }
   }, [])
 
-  const handleAreaChange = useCallback((areaId: string) => {
-    if (areaId === activeAreaId) return
+  useEffect(() => {
+    heroScenes.forEach((scene) => {
+      const image = new Image()
+      image.src = scene.image
+    })
+  }, [])
 
-    const newArea = areas.find((a) => a.id === areaId)
-    if (!newArea) return
+  useEffect(() => {
+    if (isCompact || prefersReducedMotion) return
 
-    if (transitionTimeoutRef.current !== null) {
-      window.clearTimeout(transitionTimeoutRef.current)
-      transitionTimeoutRef.current = null
+    const intervalId = window.setInterval(() => {
+      if (pendingIndexRef.current !== null) return
+      const next = (activeIndexRef.current + 1) % heroScenes.length
+      pendingIndexRef.current = next
+      setNextLoaded(false)
+      setNextIndex(next)
+    }, 7800)
+
+    return () => window.clearInterval(intervalId)
+  }, [isCompact, prefersReducedMotion])
+
+  const activeScene = isCompact ? mobileHeroScene : heroScenes[activeIndex]
+
+  const prepareNextFade = () => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (pendingIndexRef.current !== null) setNextLoaded(true)
+      })
+    })
+  }
+
+  const finishCrossFade = (event: TransitionEvent<HTMLImageElement>) => {
+    if (event.propertyName !== "opacity" || !nextLoaded || nextIndex === null) return
+    activeIndexRef.current = nextIndex
+    pendingIndexRef.current = null
+    setActiveIndex(nextIndex)
+    setNextIndex(null)
+    setNextLoaded(false)
+  }
+
+  const retryWithThumbnail = (
+    event: SyntheticEvent<HTMLImageElement>,
+    scene: JalanScene
+  ) => {
+    const image = event.currentTarget
+    if (!image.src.endsWith(scene.thumb)) {
+      image.src = scene.thumb
+    } else {
+      image.style.visibility = "hidden"
     }
-    setIsTransitioning(true)
-    setIsNextImageLoaded(false)
-    setBgImages((current) => ({ current: current.current, next: newArea.heroImage }))
-    setActiveAreaId(areaId)
-  }, [activeAreaId])
+  }
 
   return (
     <section
       id="beranda"
-      aria-label="Halaman utama tur virtual kampus"
-      className="relative flex min-h-screen min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[var(--landing-navy)]"
+      aria-label="Halaman utama tur virtual Fakultas Teknik UNNES"
+      className="landing-hero relative min-h-screen min-h-[100svh] w-full overflow-hidden"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="landing-photo-placeholder absolute inset-0" />
+
+      <div className="absolute inset-0 hidden sm:block">
         <img
-          src={bgImages.current}
-          alt={heroMedia.backgroundAlt}
+          src={heroScenes[activeIndex].image}
+          alt={`${heroScenes[activeIndex].name}: ${heroScenes[activeIndex].description}`}
+          onError={(event) => retryWithThumbnail(event, heroScenes[activeIndex])}
+          className="landing-photo-image landing-photo-current"
           loading="eager"
           decoding="async"
-          onError={() => {
-            if (bgImages.current !== heroMedia.backgroundFallback) {
-              setBgImages({ current: heroMedia.backgroundFallback, next: null })
-            }
-          }}
-          className={cn(
-            "size-full object-cover object-center",
-            !prefersReducedMotion && "transition-opacity duration-700 ease-in-out",
-            isTransitioning && isNextImageLoaded && "opacity-0"
-          )}
         />
-        {bgImages.next && (
+        {nextIndex !== null && (
           <img
-            src={bgImages.next}
-            alt={heroMedia.backgroundAlt}
-            onLoad={() => {
-              if (!isTransitioning) return
-              const nextImage = bgImages.next
-              if (!nextImage) return
-              setIsNextImageLoaded(true)
-              if (prefersReducedMotion) {
-                setBgImages({ current: nextImage, next: null })
-                setIsTransitioning(false)
-                setIsNextImageLoaded(false)
-                return
-              }
-              transitionTimeoutRef.current = window.setTimeout(() => {
-                setBgImages({ current: nextImage, next: null })
-                setIsTransitioning(false)
-                setIsNextImageLoaded(false)
-                transitionTimeoutRef.current = null
-              }, 700)
-            }}
-            onError={() => {
-              if (transitionTimeoutRef.current !== null) {
-                window.clearTimeout(transitionTimeoutRef.current)
-                transitionTimeoutRef.current = null
-              }
-              setBgImages({ current: heroMedia.backgroundFallback, next: null })
-              setIsTransitioning(false)
-              setIsNextImageLoaded(false)
-            }}
-            className={cn(
-              "absolute inset-0 size-full object-cover object-center",
-              !prefersReducedMotion && "transition-opacity duration-700 ease-in-out",
-              isTransitioning && isNextImageLoaded ? "opacity-100" : "opacity-0"
-            )}
+            src={heroScenes[nextIndex].image}
+            alt={`${heroScenes[nextIndex].name}: ${heroScenes[nextIndex].description}`}
+            onLoad={prepareNextFade}
+            onError={(event) => retryWithThumbnail(event, heroScenes[nextIndex])}
+            onTransitionEnd={finishCrossFade}
+            className={`landing-photo-image landing-photo-next${nextLoaded ? " is-ready" : ""}`}
+            loading="eager"
+            decoding="async"
           />
         )}
-
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,20,43,.76)_0%,rgba(7,20,43,.44)_37%,rgba(7,20,43,.08)_76%,transparent_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[78%] bg-[linear-gradient(0deg,rgba(7,20,43,.88)_0%,rgba(7,20,43,.54)_37%,transparent_100%)]"
-        />
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10">
-        <div
-          style={{
-            left: activeArea.marker.left,
-            top: activeArea.marker.top,
-            transition: !prefersReducedMotion ? "left 500ms ease-out, top 500ms ease-out" : "none",
-          }}
-          className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
-        >
+      <img
+        src={mobileHeroScene.thumb}
+        alt={`${mobileHeroScene.name}: ${mobileHeroScene.description}`}
+        onError={(event) => retryWithThumbnail(event, mobileHeroScene)}
+        className="landing-photo-image landing-photo-mobile sm:hidden"
+        loading="eager"
+        decoding="async"
+      />
+
+      <div aria-hidden="true" className="landing-photo-grid absolute inset-0" />
+
+      <div aria-hidden="true" className="landing-corners pointer-events-none absolute inset-0">
+        <span className="landing-corner landing-corner-top-left" />
+        <span className="landing-corner landing-corner-top-right" />
+        <span className="landing-corner landing-corner-bottom-left" />
+        <span className="landing-corner landing-corner-bottom-right" />
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="landing-annotation landing-mono absolute z-10 flex items-center"
+      >
+        <span className="landing-annotation-line" />
+        <span className="landing-annotation-point" />
+        <span className="landing-annotation-label">{activeScene.name.toUpperCase()}</span>
+      </div>
+
+      <div className="landing-copy absolute z-20">
+        <h1 className="landing-display landing-title landing-enter landing-enter-title">
+          <span>Berjalan di Fakultas</span>
+          <span>
+            Teknik, <em>dari gerbang</em>
+          </span>
+          <span>sampai ke gedung.</span>
+        </h1>
+
+        <p className="landing-description landing-enter landing-enter-description">
+          Ikuti jalan kampus lewat foto, atau loncat langsung ke gedung yang kamu cari.
+        </p>
+
+        <div className="landing-ctas landing-enter landing-enter-ctas">
           <Link
-            to={`/tour?scene=${activeArea.id}`}
-            className="group relative flex size-11 items-center justify-center rounded-full border-2 border-white bg-[var(--landing-navy)] text-white shadow-xl shadow-black/50 transition-transform duration-300 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            aria-label={`Lihat tur ${activeArea.name}`}
+            to="/jalan"
+            aria-label="Mulai Tur, buka tur jalan kaki Fakultas Teknik"
+            className="landing-cta landing-cta-primary group"
           >
-            <span
-              aria-hidden="true"
-              className="landing-marker-pulse absolute -inset-2 rounded-full bg-[var(--landing-accent)]/45"
-            />
-            <MapPin className="relative size-5" aria-hidden="true" />
+            <span className="landing-cta-label">Mulai Tur</span>
+            <ArrowRight className="landing-cta-arrow" aria-hidden="true" />
           </Link>
-
-          <div
-            role="status"
-            className="landing-area-card pointer-events-none absolute bottom-full left-1/2 mb-3 w-max max-w-[min(220px,80vw)] -translate-x-1/2 rounded-2xl border border-white/35 bg-[var(--landing-glass)] px-4 py-2.5 text-center text-white shadow-xl backdrop-blur-md"
+          <Link
+            to="/tour"
+            aria-label="Jelajah Scene FT, buka semua scene tur"
+            className="landing-cta landing-cta-secondary group"
           >
-            <p className="text-xs font-bold leading-snug tracking-wide">{activeArea.name}</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-white/85">{activeArea.description}</p>
-          </div>
+            <span className="landing-cta-label">Jelajah Scene FT</span>
+            <ArrowRight className="landing-cta-arrow" aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
-      <div className="relative z-20 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between gap-8 px-4 pb-6 pt-24 sm:px-6 sm:pb-8 sm:pt-28 lg:px-10">
-        <div className="landing-enter landing-enter--1">
-          <FloatingAreaGallery
-            items={areas}
-            activeIndex={areas.findIndex((a) => a.id === activeAreaId)}
-            onIndexChange={(idx) => handleAreaChange(areas[idx].id)}
-          />
+      <aside
+        aria-label={`Jalur pilihan, ${jalanScenes.length} scene tersedia`}
+        className="landing-route-strip landing-enter landing-enter-route absolute z-20"
+      >
+        <div className="landing-route-heading landing-mono">
+          <span>JALUR PILIHAN</span>
+          <span>{jalanScenes.length} SCENE</span>
         </div>
-
-        <div className="relative max-w-[660px] pb-1">
-          <div className="landing-enter landing-enter--2">
-            <h1 className="landing-hero-title font-extrabold text-white drop-shadow-[0_3px_18px_rgba(0,0,0,.7)]">
-              Jelajahi Fakultas Teknik
-              <span className="block text-[var(--landing-accent)]">UNNES</span>
-            </h1>
-          </div>
-
-          <p className="landing-enter landing-enter--3 mt-4 max-w-[36rem] text-sm font-medium leading-relaxed text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)] sm:mt-5 sm:text-base">
-            Jelajahi kampus Fakultas Teknik UNNES lewat tur virtual interaktif.
-          </p>
-
-          <div className="landing-enter landing-enter--4 mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center">
-            <Link
-              to="/jalan"
-              aria-label="Mulai Tur"
-              className="landing-cta-primary group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[var(--landing-accent)] px-6 text-sm font-bold text-[var(--landing-navy)] shadow-lg shadow-black/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-auto sm:min-w-[156px] sm:text-base"
-            >
-              <Play className="size-4 fill-current" aria-hidden="true" />
-              <span>Mulai Tur</span>
-              <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
-
-            <Link
-              to={`/tour?scene=${activeArea.id}`}
-              aria-label="Jelajah Scene FT"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/65 bg-white/10 px-6 text-sm font-semibold text-white shadow-md shadow-black/15 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/20 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-auto sm:min-w-[188px] sm:text-base"
-            >
-              <span>Jelajah Scene FT</span>
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <p className="landing-enter landing-enter--5 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium tracking-wide text-white/90 drop-shadow-md sm:mt-5 sm:text-sm">
-            <span className="font-bold text-[var(--landing-accent)]">{scenes.length}+ lokasi</span>
-            <span aria-hidden="true" className="text-white/60">·</span>
-            <span>Tur jalan kaki</span>
-            <span aria-hidden="true" className="text-white/60">·</span>
-            <span>Seluler &amp; desktop</span>
-          </p>
+        <div className="landing-route-items">
+          {routeScenes.map((scene, index) => (
+            <Fragment key={scene.id}>
+              <Link
+                to={`/jalan?scene=${scene.id}`}
+                aria-label={`Scene ${String(index + 1).padStart(2, "0")}: ${scene.name}`}
+                className="landing-route-stop"
+              >
+                <img
+                  src={scene.thumb}
+                  alt={`Foto ${scene.name}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="landing-route-thumbnail"
+                />
+                <span className="landing-mono landing-route-label">
+                  {String(index + 1).padStart(2, "0")} {ROUTE_LABELS[index]}
+                </span>
+              </Link>
+              {index < routeScenes.length - 1 && (
+                <span className="landing-route-connector" aria-hidden="true">
+                  <ArrowRight className="landing-route-arrow" />
+                </span>
+              )}
+            </Fragment>
+          ))}
         </div>
-      </div>
+      </aside>
 
-      <MiniMap activeArea={activeArea} />
+      <MiniMap sceneId={activeScene.id} />
+
+      <p className="landing-title-block landing-mono absolute z-20">
+        FT UNNES - Virtual Tour - 2026
+      </p>
     </section>
   )
 }

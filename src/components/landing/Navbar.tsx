@@ -5,7 +5,7 @@ export function Navbar() {
         {/* Kiri: Identitas UNNES */}
         <a
           href="#beranda"
-          className="pointer-events-auto flex min-w-0 items-center gap-3 rounded-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="landing-logo-position pointer-events-auto flex min-w-0 items-center gap-3 rounded-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <img
             src="/images/unnes-logo.png"
