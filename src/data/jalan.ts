@@ -6,7 +6,7 @@ export interface JalanMarker {
   label: string
   x: number // percentage 0-100
   y: number // percentage 0-100
-  kind?: "building" | "info"
+  kind?: "building" | "info" | "motor"
 }
 
 export interface JalanScene extends PhotoScene {
@@ -309,10 +309,78 @@ export const jalanScenes: JalanScene[] = [
         y: 76,
         rotate: 300,
       },
+      {
+        to: "gde3",
+        label: "Gedung E3",
+        x: 80,
+        y: 78,
+        rotate: 80,
+      },
     ],
     markers: [
       { label: "Gedung Penghubung E3 / E12", x: 50, y: 30 },
       { to: "gde12", label: "Gedung E12", x: 15, y: 66 },
+      { to: "gde3", label: "Gedung E3", x: 80, y: 68 },
+    ],
+  }),
+
+  createJalanScene("arahkeluarmotore10", {
+    name: "Jalur Keluar Motor (E10)",
+    hotspots: [
+      {
+        to: "gde10",
+        label: "Kembali ke Gedung E10",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+      {
+        to: "arahkeluarmotor",
+        label: "Jalur Keluar Motor",
+        x: 55,
+        y: 62,
+        rotate: 20,
+      },
+    ],
+    markers: [
+      { label: "Jalur Keluar Motor (E10)", x: 50, y: 18, kind: "motor" },
+      {
+        to: "arahkeluarmotor",
+        label: "Jalur Keluar Motor",
+        x: 55,
+        y: 52,
+        kind: "motor",
+      },
+    ],
+  }),
+
+  createJalanScene("arahkeluarmotor", {
+    name: "Jalur Keluar Motor",
+    hotspots: [
+      {
+        to: "arahkeluarmotore10",
+        label: "Kembali ke Jalur Keluar Motor (E10)",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+      {
+        to: "tembusankeluarmotor",
+        label: "Tembusan Keluar Motor",
+        x: 45,
+        y: 58,
+        rotate: 15,
+      },
+    ],
+    markers: [
+      { label: "Jalur Keluar Motor", x: 50, y: 18, kind: "motor" },
+      {
+        to: "tembusankeluarmotor",
+        label: "Tembusan Keluar Motor",
+        x: 45,
+        y: 48,
+        kind: "motor",
+      },
     ],
   }),
 
@@ -327,10 +395,24 @@ export const jalanScenes: JalanScene[] = [
         y: 82,
         rotate: 180,
       },
+      {
+        to: "arahkeluarmotor",
+        label: "Jalur Keluar Motor",
+        x: 80,
+        y: 64,
+        rotate: 80,
+      },
     ],
     markers: [
       { to: "gde5", label: "Gedung E5", x: 12, y: 32 },
-      { label: "Tembusan Keluar Motor", x: 60, y: 45 },
+      { label: "Tembusan Keluar Motor", x: 60, y: 45, kind: "motor" },
+      {
+        to: "arahkeluarmotor",
+        label: "Jalur Keluar Motor",
+        x: 80,
+        y: 54,
+        kind: "motor",
+      },
     ],
   }),
 
@@ -464,8 +546,37 @@ export const jalanScenes: JalanScene[] = [
         y: 72,
         rotate: 330,
       },
+      {
+        to: "gde2",
+        label: "Gedung E2",
+        x: 76,
+        y: 76,
+        rotate: 20,
+      },
     ],
-    markers: [{ label: "Gedung Parkir (Arah Masuk Motor)", x: 45, y: 30 }],
+    markers: [
+      {
+        label: "Gedung Parkir (Arah Masuk Motor)",
+        x: 45,
+        y: 30,
+        kind: "motor",
+      },
+      { to: "gde2", label: "Gedung E2", x: 53, y: 66 },
+    ],
+  }),
+
+  createJalanScene("gde2", {
+    name: "Gedung E2",
+    hotspots: [
+      {
+        to: "gdparkir-arahmasukmotor",
+        label: "Kembali ke Gedung Parkir (Arah Masuk Motor)",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+    ],
+    markers: [{ label: "Gedung E2", x: 22, y: 42 }],
   }),
 
   // R1. Arah_Gd_E8___E9
@@ -602,31 +713,30 @@ export const jalanScenes: JalanScene[] = [
       {
         to: "gde7",
         label: "Gedung E7",
-        x: 68,
-        y: 68,
-        rotate: 40,
+        x: 85,
+        y: 78,
+        rotate: 60,
       },
       {
-        to: "",
+        to: "gde10",
         label: "Gedung E10",
-        x: 40,
-        y: 62,
+        x: 27.5,
+        y: 80,
         rotate: 0,
-        pending: true,
       },
       {
         to: "gde9",
         label: "Gedung E9",
-        x: 14,
-        y: 74,
-        rotate: 300,
+        x: 64,
+        y: 80,
+        rotate: 150,
       },
     ],
     markers: [
       { label: "Menuju E7 / E10", x: 50, y: 20 },
-      { to: "gde7", label: "Gedung E7", x: 68, y: 58 },
-      { label: "Gedung E10", x: 40, y: 52 },
-      { to: "gde9", label: "Gedung E9", x: 14, y: 64 },
+      { to: "gde7", label: "Gedung E7", x: 85, y: 68 },
+      { to: "gde10", label: "Gedung E10", x: 27.5, y: 70 },
+      { to: "gde9", label: "Gedung E9", x: 64, y: 70 },
     ],
   }),
 
@@ -660,6 +770,58 @@ export const jalanScenes: JalanScene[] = [
     markers: [{ label: "Gedung E7", x: 40, y: 35 }],
   }),
 
+  createJalanScene("gde10", {
+    name: "Gedung E10",
+    hotspots: [
+      {
+        to: "arahgde7-e10",
+        label: "Kembali ke Menuju E7 / E10",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+      {
+        to: "gde10-2",
+        label: "Gedung E10 (2)",
+        x: 10,
+        y: 78,
+        rotate: 250,
+      },
+      {
+        to: "arahkeluarmotore10",
+        label: "Jalur Keluar Motor (E10)",
+        x: 24,
+        y: 84,
+        rotate: 180,
+      },
+    ],
+    markers: [
+      { label: "Gedung E10", x: 45, y: 20 },
+      { to: "gde10-2", label: "Gedung E10 (2)", x: 10, y: 68 },
+      {
+        to: "arahkeluarmotore10",
+        label: "Jalur Keluar Motor (E10)",
+        x: 24,
+        y: 74,
+        kind: "motor",
+      },
+    ],
+  }),
+
+  createJalanScene("gde10-2", {
+    name: "Gedung E10 (2)",
+    hotspots: [
+      {
+        to: "gde10",
+        label: "Kembali ke Gedung E10",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+    ],
+    markers: [{ label: "Gedung E10 (2)", x: 45, y: 20 }],
+  }),
+
   // Y. Gd_E9
   createJalanScene("gde9", {
     name: "Gedung E9",
@@ -672,14 +834,71 @@ export const jalanScenes: JalanScene[] = [
         rotate: 180,
       },
       {
-        to: "persimpangangde7-gde8",
-        label: "Kembali ke Persimpangan E7 / E8",
-        x: 24,
-        y: 82,
-        rotate: 200,
+        to: "arahgddekanat-2",
+        label: "Menuju Dekanat (2)",
+        x: 90,
+        y: 79,
+        rotate: 80,
       },
     ],
-    markers: [{ label: "Gedung E9", x: 50, y: 30 }],
+    markers: [
+      { label: "Gedung E9", x: 50, y: 30 },
+      { to: "arahgddekanat-2", label: "Menuju Dekanat (2)", x: 90, y: 69 },
+    ],
+  }),
+
+  createJalanScene("arahgddekanat-2", {
+    name: "Menuju Dekanat (2)",
+    hotspots: [
+      {
+        to: "gde9",
+        label: "Kembali ke Gedung E9",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+      {
+        to: "gde3",
+        label: "Gedung E3",
+        x: 20,
+        y: 80,
+        rotate: 345,
+      },
+    ],
+    markers: [
+      { label: "Menuju Dekanat (2)", x: 50, y: 20 },
+      { to: "gde3", label: "Gedung E3", x: 20, y: 70 },
+    ],
+  }),
+
+  createJalanScene("gde3", {
+    name: "Gedung E3",
+    hotspots: [
+      {
+        to: "gdpenghubunge3-e12",
+        label: "Gedung Penghubung E3 / E12",
+        x: 18,
+        y: 78,
+        rotate: 235,
+      },
+      {
+        to: "arahgddekanat-2",
+        label: "Menuju Dekanat (2)",
+        x: 82,
+        y: 80,
+        rotate: 100,
+      },
+    ],
+    markers: [
+      { label: "Gedung E3", x: 45, y: 25 },
+      {
+        to: "gdpenghubunge3-e12",
+        label: "Gedung Penghubung E3 / E12",
+        x: 18,
+        y: 68,
+      },
+      { to: "arahgddekanat-2", label: "Menuju Dekanat (2)", x: 95, y: 65 },
+    ],
   }),
 ]
 

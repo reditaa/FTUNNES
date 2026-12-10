@@ -14,10 +14,10 @@ export function MiniMap({ activeArea }: MiniMapProps) {
   return (
     <aside
       aria-label="Minimap lokasi kampus"
-      className="z-20 hidden shrink-0 sm:block sm:absolute sm:bottom-6 sm:right-6 lg:right-10"
+      className="landing-enter landing-enter--5 absolute right-4 top-24 z-20 w-[132px] shrink-0 sm:bottom-6 sm:right-6 sm:top-auto sm:w-[190px] lg:right-10"
     >
-      <div className="group relative h-[180px] w-[200px] overflow-hidden rounded-3xl border border-white/30 bg-white p-1.5 shadow-2xl shadow-black/45">
-        <div className="relative size-full overflow-hidden rounded-2xl">
+      <div className="group relative h-[100px] w-full overflow-hidden rounded-2xl border border-white/70 bg-white/10 p-1 shadow-xl shadow-black/30 backdrop-blur-sm sm:h-[156px] sm:rounded-3xl sm:p-1.5">
+        <div className="relative size-full overflow-hidden rounded-xl sm:rounded-2xl">
           <img
             src={imgSrc}
             alt={heroMedia.minimapAlt}
@@ -27,7 +27,7 @@ export function MiniMap({ activeArea }: MiniMapProps) {
                 setImgSrc(heroMedia.minimapFallback)
               }
             }}
-            className="size-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
+              className="size-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transition-none"
           />
 
           <div
@@ -46,27 +46,22 @@ export function MiniMap({ activeArea }: MiniMapProps) {
               transition: !prefersReducedMotion ? "left 500ms ease-out, top 500ms ease-out" : "none",
             }}
           >
-            <span className="absolute -inset-2.5 rounded-full bg-[#1e6fe8]/45 animate-ping" />
-            <span className="relative block size-3.5 rounded-full border-2 border-white bg-[#1e6fe8] shadow-md" />
+            <span className="landing-marker-pulse absolute -inset-2 rounded-full bg-[var(--landing-accent)]/60" />
+            <span className="relative block size-3 rounded-full border-2 border-white bg-[var(--landing-navy)] shadow-md" />
           </span>
 
-          {/* Ikon Maximize2 di pojok kanan atas */}
           <Link
             to={`/tour?scene=${activeArea.id}`}
-            aria-label="Buka peta kampus layar penuh"
-            className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-[#0b1f3f] transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label="Perluas peta udara kampus"
+            className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-lg border border-white/60 bg-[var(--landing-navy)]/80 text-white shadow-sm transition hover:bg-[var(--landing-navy)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-2 sm:top-2 sm:size-8"
           >
             <Maximize2 className="size-3.5" aria-hidden="true" />
           </Link>
-
-          {/* Label dengan latar kaca agar tidak tumpang tindih */}
-          <div className="pointer-events-none absolute bottom-2 left-2.5 rounded-lg bg-white/80 px-2 py-1 backdrop-blur-sm">
-            <span className="text-[11px] font-semibold tracking-wide text-[#0b1f3f]">
-              Peta Udara Kampus
-            </span>
-          </div>
         </div>
       </div>
+      <span className="mt-2 inline-flex rounded-full border border-white/30 bg-[var(--landing-glass)] px-3 py-1 text-[10px] font-semibold tracking-wide text-white shadow-md backdrop-blur-md sm:text-[11px]">
+        Peta Udara Kampus
+      </span>
     </aside>
   )
 }

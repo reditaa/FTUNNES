@@ -14,6 +14,7 @@ import {
   ChevronRight,
   ChevronUp,
   Info,
+  Motorbike,
 } from "lucide-react"
 import type { PhotoScene, PhotoHotspot } from "@/data/scenes"
 import type { JalanMarker } from "@/data/jalan"
@@ -492,7 +493,11 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
               const targetTo = marker.to
               const isClickable = Boolean(targetTo && targetTo !== scene.id)
               const isInfo = marker.kind === "info"
-              const MarkerIcon = isInfo ? Info : Building2
+              const MarkerIcon = isInfo
+                ? Info
+                : marker.kind === "motor"
+                  ? Motorbike
+                  : Building2
               return (
                 <div
                   key={`${marker.label}-${index}`}

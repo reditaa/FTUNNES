@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ChevronRight, MapPin, Play } from "lucide-react"
 import { areas, heroMedia } from "@/data/dummy"
+import { scenes } from "@/data/scenes"
 import { FloatingAreaGallery } from "@/components/landing/FloatingAreaGallery"
 import { MiniMap } from "@/components/landing/MiniMap"
 import { cn } from "@/lib/utils"
@@ -18,16 +19,22 @@ export function Hero() {
     next: null as string | null,
   })
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const [isNextImageLoaded, setIsNextImageLoaded] = useState(false)
+  const transitionTimeoutRef = useRef<number | null>(null)
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
   const activeArea = areas.find((a) => a.id === activeAreaId) || areas[0]
 
-  // Preload all hero images
   useEffect(() => {
     areas.forEach((area) => {
       const img = new Image()
       img.src = area.heroImage
     })
+    return () => {
+      if (transitionTimeoutRef.current !== null) {
+        window.clearTimeout(transitionTimeoutRef.current)
+      }
+    }
   }, [])
 
   const handleAreaChange = useCallback((areaId: string) => {
@@ -36,30 +43,23 @@ export function Hero() {
     const newArea = areas.find((a) => a.id === areaId)
     if (!newArea) return
 
-    setIsTransitioning(true)
-    setBgImages({ current: bgImages.current, next: newArea.heroImage })
-    setActiveAreaId(areaId)
-
-    if (!prefersReducedMotion) {
-      setTimeout(() => {
-        setBgImages({ current: newArea.heroImage, next: null })
-        setIsTransitioning(false)
-      }, 700)
-    } else {
-      setBgImages({ current: newArea.heroImage, next: null })
-      setIsTransitioning(false)
+    if (transitionTimeoutRef.current !== null) {
+      window.clearTimeout(transitionTimeoutRef.current)
+      transitionTimeoutRef.current = null
     }
-  }, [activeAreaId, bgImages.current, prefersReducedMotion])
+    setIsTransitioning(true)
+    setIsNextImageLoaded(false)
+    setBgImages((current) => ({ current: current.current, next: newArea.heroImage }))
+    setActiveAreaId(areaId)
+  }, [activeAreaId])
 
   return (
     <section
       id="beranda"
       aria-label="Halaman utama tur virtual kampus"
-      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#0b1f3f]"
+      className="relative flex min-h-screen min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[var(--landing-navy)]"
     >
-      {/* Foto Latar Kampus Penuh dengan Cross-fade */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Current image */}
         <img
           src={bgImages.current}
           alt={heroMedia.backgroundAlt}
@@ -73,39 +73,59 @@ export function Hero() {
           className={cn(
             "size-full object-cover object-center",
             !prefersReducedMotion && "transition-opacity duration-700 ease-in-out",
-            isTransitioning && "opacity-0"
+            isTransitioning && isNextImageLoaded && "opacity-0"
           )}
         />
-        {/* Next image for cross-fade */}
         {bgImages.next && (
           <img
             src={bgImages.next}
             alt={heroMedia.backgroundAlt}
+            onLoad={() => {
+              if (!isTransitioning) return
+              const nextImage = bgImages.next
+              if (!nextImage) return
+              setIsNextImageLoaded(true)
+              if (prefersReducedMotion) {
+                setBgImages({ current: nextImage, next: null })
+                setIsTransitioning(false)
+                setIsNextImageLoaded(false)
+                return
+              }
+              transitionTimeoutRef.current = window.setTimeout(() => {
+                setBgImages({ current: nextImage, next: null })
+                setIsTransitioning(false)
+                setIsNextImageLoaded(false)
+                transitionTimeoutRef.current = null
+              }, 700)
+            }}
+            onError={() => {
+              if (transitionTimeoutRef.current !== null) {
+                window.clearTimeout(transitionTimeoutRef.current)
+                transitionTimeoutRef.current = null
+              }
+              setBgImages({ current: heroMedia.backgroundFallback, next: null })
+              setIsTransitioning(false)
+              setIsNextImageLoaded(false)
+            }}
             className={cn(
               "absolute inset-0 size-full object-cover object-center",
               !prefersReducedMotion && "transition-opacity duration-700 ease-in-out",
-              isTransitioning ? "opacity-100" : "opacity-0"
+              isTransitioning && isNextImageLoaded ? "opacity-100" : "opacity-0"
             )}
           />
         )}
 
-        {/* Overlay gradien gelap tipis dari kiri-bawah agar teks terbaca */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-tr from-[#07142b]/90 via-[#0b1f3f]/40 to-[#0b1f3f]/15"
+          className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,20,43,.76)_0%,rgba(7,20,43,.44)_37%,rgba(7,20,43,.08)_76%,transparent_100%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#07142b]/60 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#07142b]/80 to-transparent"
+          className="absolute inset-x-0 bottom-0 h-[78%] bg-[linear-gradient(0deg,rgba(7,20,43,.88)_0%,rgba(7,20,43,.54)_37%,transparent_100%)]"
         />
       </div>
 
-      {/* Single Marker untuk Area Aktif */}
-      <div className="pointer-events-none absolute inset-0 z-10 hidden sm:block">
+      <div className="pointer-events-none absolute inset-0 z-10">
         <div
           style={{
             left: activeArea.marker.left,
@@ -116,31 +136,28 @@ export function Hero() {
         >
           <Link
             to={`/tour?scene=${activeArea.id}`}
-            className="group relative flex size-11 items-center justify-center rounded-full border-2 border-white bg-[#1e6fe8] text-white shadow-xl shadow-black/50 transition-all duration-300 hover:scale-110 hover:shadow-2xl hover:shadow-[#1e6fe8]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            aria-label={`Lihat ${activeArea.name}`}
+            className="group relative flex size-11 items-center justify-center rounded-full border-2 border-white bg-[var(--landing-navy)] text-white shadow-xl shadow-black/50 transition-transform duration-300 hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            aria-label={`Lihat tur ${activeArea.name}`}
           >
             <span
               aria-hidden="true"
-              className="absolute -inset-2 rounded-full bg-[#1e6fe8]/40 animate-ping"
+              className="landing-marker-pulse absolute -inset-2 rounded-full bg-[var(--landing-accent)]/45"
             />
             <MapPin className="relative size-5" aria-hidden="true" />
           </Link>
 
-          {/* Tooltip nama area - selalu terlihat */}
           <div
             role="status"
-            className="pointer-events-none absolute left-1/2 bottom-full mb-3 w-max max-w-[220px] -translate-x-1/2 rounded-2xl border border-white/30 bg-slate-900/90 px-4 py-2.5 text-center text-white shadow-2xl backdrop-blur-xl"
+            className="landing-area-card pointer-events-none absolute bottom-full left-1/2 mb-3 w-max max-w-[min(220px,80vw)] -translate-x-1/2 rounded-2xl border border-white/35 bg-[var(--landing-glass)] px-4 py-2.5 text-center text-white shadow-xl backdrop-blur-md"
           >
             <p className="text-xs font-bold leading-snug tracking-wide">{activeArea.name}</p>
-            <p className="text-[11px] text-white/80 mt-0.5">{activeArea.description}</p>
+            <p className="mt-0.5 text-[11px] leading-snug text-white/85">{activeArea.description}</p>
           </div>
         </div>
       </div>
 
-      {/* Konten Hero */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between gap-8 px-4 pt-20 pb-6 sm:px-6 sm:pb-24 lg:px-10 animate-in fade-in slide-in-from-bottom-8 duration-700">
-        {/* Panel Kiri Atas: Dropdown Jelajahi Area */}
-        <div className="mt-12">
+      <div className="relative z-20 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-between gap-8 px-4 pb-6 pt-24 sm:px-6 sm:pb-8 sm:pt-28 lg:px-10">
+        <div className="landing-enter landing-enter--1">
           <FloatingAreaGallery
             items={areas}
             activeIndex={areas.findIndex((a) => a.id === activeAreaId)}
@@ -148,49 +165,49 @@ export function Hero() {
           />
         </div>
 
-        {/* Kiri Bawah: Judul + Tombol CTA */}
-        <div className="max-w-2xl sm:pr-56 lg:pr-0">
-          <div className="pl-0 sm:pl-0">
-            <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-2xl sm:text-5xl lg:text-6xl">
+        <div className="relative max-w-[660px] pb-1">
+          <div className="landing-enter landing-enter--2">
+            <h1 className="landing-hero-title font-extrabold text-white drop-shadow-[0_3px_18px_rgba(0,0,0,.7)]">
               Jelajahi Fakultas Teknik
-              <span className="block">
-                <span className="text-yellow-400">UNNES</span> dalam 3D
-              </span>
+              <span className="block text-[var(--landing-accent)]">UNNES dalam 3D</span>
             </h1>
           </div>
 
-          <div className="mt-8 flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:gap-6">
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Tombol utama baru: Mulai Tur -> /jalan */}
-              <Link
-                to="/jalan"
-                className="group inline-flex shrink-0 items-center gap-3 rounded-full bg-white px-5 py-3 text-sm font-bold text-[#0b1f3f] shadow-2xl shadow-black/40 transition-all duration-300 hover:-translate-y-0.5 hover:bg-slate-50 hover:shadow-[#1e6fe8]/25 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-6 sm:py-3.5 sm:text-base"
-              >
-                <span className="flex size-8 items-center justify-center rounded-full bg-[#1e6fe8] text-white shadow-lg transition-all duration-300 group-hover:bg-[#1e7aef] group-hover:shadow-[#1e6fe8]/50">
-                  <Play className="size-4 fill-current transition-transform group-hover:scale-110" aria-hidden="true" />
-                </span>
-                <span>Mulai Tur</span>
-                <ChevronRight className="size-4 text-[#1e6fe8] transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
+          <p className="landing-enter landing-enter--3 mt-4 max-w-[36rem] text-sm font-medium leading-relaxed text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)] sm:mt-5 sm:text-base">
+            Jelajahi kampus Fakultas Teknik UNNES lewat tur virtual interaktif.
+          </p>
 
-              {/* Tombol lama diganti teks: Jelajah Scene FT -> /tour */}
-              <Link
-                to={`/tour?scene=${activeArea.id}`}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/30 bg-slate-900/60 px-5 py-3 text-sm font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-white/50 hover:bg-slate-900/80 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-6 sm:py-3.5 sm:text-base"
-              >
-                <span>Jelajah Scene FT</span>
-                <ChevronRight className="size-4 text-white/80" aria-hidden="true" />
-              </Link>
-            </div>
+          <div className="landing-enter landing-enter--4 mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center">
+            <Link
+              to="/jalan"
+              aria-label="Mulai Tur"
+              className="landing-cta-primary group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-[var(--landing-accent)] px-6 text-sm font-bold text-[var(--landing-navy)] shadow-lg shadow-black/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-auto sm:min-w-[156px] sm:text-base"
+            >
+              <Play className="size-4 fill-current" aria-hidden="true" />
+              <span>Mulai Tur</span>
+              <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
 
-            <p className="max-w-xs text-sm font-medium leading-relaxed text-white/95 drop-shadow-md">
-              Rasakan pengalaman tur virtual menjelajahi setiap sudut kampus kami.
-            </p>
+            <Link
+              to={`/tour?scene=${activeArea.id}`}
+              aria-label="Jelajah Scene FT"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/65 bg-white/10 px-6 text-sm font-semibold text-white shadow-md shadow-black/15 backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:bg-white/20 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none sm:w-auto sm:min-w-[188px] sm:text-base"
+            >
+              <span>Jelajah Scene FT</span>
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
+
+          <p className="landing-enter landing-enter--5 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium tracking-wide text-white/90 drop-shadow-md sm:mt-5 sm:text-sm">
+            <span className="font-bold text-[var(--landing-accent)]">{scenes.length}+ lokasi</span>
+            <span aria-hidden="true" className="text-white/60">·</span>
+            <span>Tur jalan kaki</span>
+            <span aria-hidden="true" className="text-white/60">·</span>
+            <span>Seluler &amp; desktop</span>
+          </p>
         </div>
       </div>
 
-      {/* Minimap (kanan bawah) dengan posisi dinamis */}
       <MiniMap activeArea={activeArea} />
     </section>
   )
