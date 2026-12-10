@@ -33,14 +33,6 @@
   --arrow-hover-color: #FFB02E;
   --arrow-secondary-color: rgba(255, 176, 46, 0.4);
   --arrow-glow: rgba(255, 138, 0, 0.55);
-  --landing-navy: #07142b;
-  --landing-accent: #ffc107;
-  --landing-white: #fff;
-  --landing-white-rgb: 255, 255, 255;
-  --landing-neutral: #d3d9de;
-  --landing-placeholder: #65747c;
-  --landing-display: "Archivo", sans-serif;
-  --landing-mono: "JetBrains Mono", monospace;
 }
 
 html,
