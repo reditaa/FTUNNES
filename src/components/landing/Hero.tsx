@@ -2,9 +2,11 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Play } from "lucide-react"
 import {
+  START_JALAN_SCENE_ID,
   jalanScenes,
   type JalanScene,
 } from "@/data/jalan"
+import { getSavedJalanProgress } from "@/data/jalanProgress"
 import {
   TiltedGridHero,
   type TiltedGridImage,
@@ -51,6 +53,11 @@ export function Hero() {
   const [isSmall, setIsSmall] = useState(() =>
     window.matchMedia("(max-width: 639px)").matches
   )
+  const [savedProgress] = useState(() => getSavedJalanProgress())
+  const resumableProgress =
+    savedProgress && savedProgress.scene.id !== START_JALAN_SCENE_ID
+      ? savedProgress
+      : null
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 639px)")
@@ -112,6 +119,21 @@ export function Hero() {
             <span>Jelajah Scene FT</span>
           </Link>
         </nav>
+
+        {resumableProgress && (
+          <Link
+            to={`/jalan?scene=${encodeURIComponent(resumableProgress.scene.id)}`}
+            state={{
+              jalanHistory: resumableProgress.history,
+              journeyStep: resumableProgress.step,
+              resumedFromSavedProgress: true,
+            }}
+            aria-label={`Lanjutkan tur dari ${resumableProgress.scene.name}`}
+            className="landing-resume"
+          >
+            Lanjutkan dari {resumableProgress.scene.name}
+          </Link>
+        )}
       </div>
     </section>
   )

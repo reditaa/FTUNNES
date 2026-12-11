@@ -371,7 +371,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
     }
 
     return (
-      <div className="fixed inset-0 h-dvh w-screen bg-black">
+      <div className="fixed inset-0 h-dvh w-full bg-black">
         <Canvas
           className="absolute inset-0"
           dpr={[1, 2]}

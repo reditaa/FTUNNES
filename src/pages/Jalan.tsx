@@ -10,14 +10,18 @@ import {
   Undo2,
 } from "lucide-react"
 import { EditorMode } from "@/components/tour/EditorMode"
+import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
 import {
   START_JALAN_SCENE_ID,
   getJalanSceneById,
 } from "@/data/jalan"
+import { saveJalanProgress } from "@/data/jalanProgress"
 
 interface JalanLocationState {
   jalanHistory?: string[]
+  journeyStep?: number
+  resumedFromSavedProgress?: boolean
 }
 
 export function Jalan() {
@@ -47,6 +51,12 @@ export function Jalan() {
         : [],
     [locationState]
   )
+  const journeyStep =
+    typeof locationState?.journeyStep === "number" &&
+    Number.isSafeInteger(locationState.journeyStep) &&
+    locationState.journeyStep > 0
+      ? locationState.journeyStep
+      : historyStack.length + 1
   const previousSceneId =
     historyStack.length > 0 ? historyStack[historyStack.length - 1] : null
   const previousScene = getJalanSceneById(previousSceneId)
@@ -57,6 +67,10 @@ export function Jalan() {
       setSearchParams({ scene: START_JALAN_SCENE_ID }, { replace: true })
     }
   }, [rawSceneParam, matchedScene, setSearchParams])
+
+  useEffect(() => {
+    saveJalanProgress(currentScene.id, journeyStep, historyStack)
+  }, [currentScene.id, journeyStep, historyStack])
 
   // Preload target photos for hotspots and building markers
   useEffect(() => {
@@ -87,25 +101,48 @@ export function Jalan() {
 
       const nextHistory = [...historyStack, currentScene.id]
       navigate(`/jalan?scene=${nextId}`, {
-        state: { jalanHistory: nextHistory } satisfies JalanLocationState,
+        state: {
+          jalanHistory: nextHistory,
+          journeyStep: journeyStep + 1,
+          resumedFromSavedProgress:
+            locationState?.resumedFromSavedProgress || undefined,
+        } satisfies JalanLocationState,
       })
       setEditorClickedPoint(null)
     },
-    [currentScene.id, historyStack, navigate]
+    [currentScene.id, historyStack, journeyStep, locationState, navigate]
   )
 
   const handleGoBackStep = useCallback(() => {
     if (previousScene) {
-      // Pop one browser history entry so Back button & HUD button stay 100% in sync
+      if (locationState?.resumedFromSavedProgress) {
+        navigate(`/jalan?scene=${previousScene.id}`, {
+          replace: true,
+          state: {
+            jalanHistory: historyStack.slice(0, -1),
+            journeyStep: journeyStep - 1,
+            resumedFromSavedProgress: true,
+          } satisfies JalanLocationState,
+        })
+        return
+      }
+
       navigate(-1)
       return
     }
     if (currentScene.id !== START_JALAN_SCENE_ID) {
       navigate(`/jalan?scene=${START_JALAN_SCENE_ID}`, {
-        state: { jalanHistory: [] } satisfies JalanLocationState,
+        state: { jalanHistory: [], journeyStep: 1 } satisfies JalanLocationState,
       })
     }
-  }, [previousScene, currentScene.id, navigate])
+  }, [
+    previousScene,
+    currentScene.id,
+    historyStack,
+    journeyStep,
+    locationState,
+    navigate,
+  ])
 
   const handleToggleFullscreen = useCallback(async () => {
     try {
@@ -151,7 +188,7 @@ export function Jalan() {
     : "Ke Gapura"
 
   return (
-    <main className="fixed inset-0 h-dvh w-screen overflow-hidden bg-slate-950">
+    <main className="fixed inset-0 h-dvh w-full overflow-hidden bg-slate-950">
       <PhotoViewer
         ref={photoRef}
         scene={currentScene}
@@ -167,34 +204,44 @@ export function Jalan() {
       />
 
       {/* Minimal HUD: Beranda button + Location Name + Zoom + Fullscreen */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-3 bg-gradient-to-b from-slate-950/70 via-slate-950/30 to-transparent px-4 py-4 sm:px-6">
-        <div className="pointer-events-auto flex min-w-0 items-center gap-3">
-          <Link
-            to="/"
-            aria-label="Kembali ke beranda"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/20 bg-slate-900/65 px-3.5 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-40 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-2 bg-gradient-to-b from-slate-950/70 via-slate-950/30 to-transparent px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:flex sm:justify-between sm:gap-3 sm:px-6 sm:pb-4 sm:pt-4">
+        <div className="pointer-events-auto col-span-2 row-start-2 min-w-0 sm:order-2 sm:col-auto sm:row-auto sm:flex-1">
+          <h1 className="truncate text-base font-bold text-white drop-shadow-md sm:text-xl">
+            {currentScene.name}
+          </h1>
+          <LocationInfoPanel
+            sceneId={currentScene.id}
+            className="mt-1 w-full max-w-none sm:max-w-[260px]"
+          />
+          <span
+            role="status"
+            aria-label={`Langkah ${journeyStep} dalam tur`}
+            className="mt-1 inline-flex rounded-full border border-white/20 bg-slate-900/55 px-2 py-0.5 text-[11px] font-medium text-white/85"
           >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            <span>Beranda</span>
-          </Link>
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-white drop-shadow-md sm:text-xl">
-              {currentScene.name}
-            </h1>
-          </div>
+            Langkah {journeyStep}
+          </span>
         </div>
+
+        <Link
+          to="/"
+          aria-label="Kembali ke beranda"
+          className="pointer-events-auto col-start-1 row-start-1 inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-white/20 bg-slate-900/65 px-3 text-sm font-semibold text-white shadow-lg backdrop-blur-md transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:order-1 sm:col-auto sm:row-auto sm:h-10 sm:px-3.5"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          <span>Beranda</span>
+        </Link>
 
         {/* Zoom & Fullscreen toolbar */}
         <div
           role="toolbar"
           aria-label="Kontrol tampilan foto"
-          className="pointer-events-auto flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-slate-900/65 p-1 text-white shadow-lg backdrop-blur-md"
+          className="pointer-events-auto col-start-2 row-start-1 flex shrink-0 items-center justify-self-end gap-0 rounded-full border border-white/20 bg-slate-900/65 p-0.5 text-white shadow-lg backdrop-blur-md sm:order-3 sm:gap-1 sm:p-1"
         >
           <button
             type="button"
             onClick={() => photoRef.current?.zoomIn()}
             aria-label="Perbesar foto"
-            className="flex size-8 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
+            className="flex size-9 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>
@@ -202,7 +249,7 @@ export function Jalan() {
             type="button"
             onClick={() => photoRef.current?.zoomOut()}
             aria-label="Perkecil foto"
-            className="flex size-8 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
+            className="flex size-9 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
           >
             <Minus className="size-4" aria-hidden="true" />
           </button>
@@ -210,7 +257,7 @@ export function Jalan() {
             type="button"
             onClick={() => photoRef.current?.resetView()}
             aria-label="Reset zoom dan posisi"
-            className="flex size-8 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
+            className="flex size-9 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
           </button>
@@ -219,7 +266,7 @@ export function Jalan() {
             type="button"
             onClick={handleToggleFullscreen}
             aria-label={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
-            className="flex size-8 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
+            className="flex size-9 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:size-9"
           >
             {isFullscreen ? (
               <Minimize className="size-4" aria-hidden="true" />
@@ -232,11 +279,11 @@ export function Jalan() {
 
       {/* Bottom-center "Lokasi Sebelumnya" button */}
       {showBackStepButton && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center px-3 sm:bottom-4 sm:px-4">
           <button
             type="button"
             onClick={handleGoBackStep}
-            className="pointer-events-auto inline-flex max-w-full items-center gap-2 rounded-full border border-white/25 bg-slate-900/75 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:bg-[#1e6fe8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-5 sm:py-2.5 sm:text-sm"
+            className="pointer-events-auto inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-white/25 bg-slate-900/75 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:bg-[#1e6fe8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-0 sm:px-5 sm:py-2.5 sm:text-sm"
           >
             <Undo2 className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{backStepLabel}</span>

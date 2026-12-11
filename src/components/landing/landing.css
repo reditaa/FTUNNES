@@ -178,6 +178,30 @@
   fill: currentColor;
 }
 
+.landing-resume {
+  max-width: 100%;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration-line: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.55);
+  text-underline-offset: 4px;
+  transition: color 180ms ease, text-decoration-color 180ms ease;
+}
+
+.landing-resume:hover {
+  color: #ffc107;
+  text-decoration-color: currentColor;
+}
+
+.landing-resume:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
 @media (max-width: 639px) {
   .landing-content {
     gap: clamp(10px, 1.8svh, 18px);
@@ -208,5 +232,9 @@
 
   .landing-cta:hover {
     transform: none;
+  }
+
+  .landing-resume {
+    transition: none;
   }
 }

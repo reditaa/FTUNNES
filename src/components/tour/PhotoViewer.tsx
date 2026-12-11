@@ -15,6 +15,7 @@ import {
   ChevronUp,
   Info,
   Motorbike,
+  X,
 } from "lucide-react"
 import type { PhotoScene, PhotoHotspot } from "@/data/scenes"
 import type { JalanMarker } from "@/data/jalan"
@@ -35,6 +36,7 @@ interface PhotoViewerProps {
   markers?: JalanMarker[]
   clampHotspotsMargin?: number
   showHotspots?: boolean
+  enableInstructions?: boolean
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
@@ -56,6 +58,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       markers = [],
       clampHotspotsMargin,
       showHotspots = true,
+      enableInstructions = true,
       onSceneChange,
       onEditorClick,
       isEditorMode = false,
@@ -285,7 +288,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
 
     // Hide instructions after delay
     useEffect(() => {
-      const timer = window.setTimeout(() => setShowInstructions(false), 4500)
+      const timer = window.setTimeout(() => setShowInstructions(false), 7000)
       return () => window.clearTimeout(timer)
     }, [])
 
@@ -447,7 +450,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     return (
       <div
         ref={containerRef}
-        className="fixed inset-0 h-dvh w-screen touch-none overflow-hidden bg-slate-950 select-none"
+        className="fixed inset-0 h-dvh w-full touch-none overflow-hidden bg-slate-950 select-none"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -671,16 +674,29 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         )}
 
         {/* Instructions overlay */}
-        {showInstructions && !isEditorMode && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <div className="rounded-2xl border border-white/15 bg-slate-900/65 px-6 py-4 text-center text-white shadow-2xl backdrop-blur-md">
+        {enableInstructions && showInstructions && !isEditorMode && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4">
+            <div
+              role="group"
+              aria-label="Petunjuk penggunaan"
+              className="pointer-events-none relative max-w-md rounded-2xl border border-white/15 bg-slate-900/80 px-6 py-4 pr-12 text-center text-white shadow-2xl backdrop-blur-md"
+            >
+              <button
+                type="button"
+                onClick={() => setShowInstructions(false)}
+                aria-label="Tutup petunjuk"
+                className="pointer-events-auto absolute right-2 top-2 flex size-7 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
               <p className="text-sm font-semibold sm:text-base">
-                Seret untuk menggeser • Scroll/cubit untuk zoom
+                Seret foto untuk melihat sekeliling; cubit atau gunakan tombol
+                untuk memperbesar.
               </p>
               <p className="mt-1 text-xs text-white/80 sm:text-sm">
                 {showHotspots
-                  ? "Klik panah atau label gedung untuk berpindah"
-                  : "Pilih scene dari daftar untuk berpindah"}
+                  ? "Ikuti panah oranye atau label lokasi untuk berpindah."
+                  : "Pilih lokasi dari daftar scene untuk berpindah."}
               </p>
             </div>
           </div>

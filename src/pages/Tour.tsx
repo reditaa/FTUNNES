@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Maximize, Minimize, X, Plus, Minus, RotateCcw, Search } from "lucide-react"
+import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
 import { PanoramaViewer, type PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
 import { scenes, type PhotoScene } from "@/data/scenes"
@@ -14,6 +15,7 @@ export function Tour() {
     return validScene?.id || scenes[0].id
   })
   const [sceneListOpen, setSceneListOpen] = useState(true)
+  const [showTourGuide, setShowTourGuide] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [isEditorMode, setIsEditorMode] = useState(false)
@@ -127,13 +129,14 @@ export function Tour() {
   }, [])
 
   return (
-    <div className="fixed inset-0 h-dvh w-screen overflow-hidden bg-black">
+    <div className="fixed inset-0 h-dvh w-full overflow-hidden bg-black">
       {isPhotoScene ? (
         <PhotoViewer
           ref={photoRef}
           scene={currentScene as PhotoScene}
           onSceneChange={handleSceneChange}
           showHotspots={false}
+          enableInstructions={false}
           onEditorClick={isEditorMode ? handleEditorClick : undefined}
           isEditorMode={isEditorMode}
         />
@@ -148,20 +151,24 @@ export function Tour() {
       )}
 
       {/* Top Bar */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-4 bg-gradient-to-b from-black/60 to-transparent px-4 py-4 sm:px-6">
-        <div className="pointer-events-auto flex items-center gap-3">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex min-w-0 items-center gap-3 bg-gradient-to-b from-black/60 to-transparent px-3 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:gap-4 sm:px-6 sm:pb-4 sm:pt-4">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-3">
           <Link
             to="/"
-            className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-md transition hover:bg-white/20"
             aria-label="Kembali ke beranda"
           >
             <ArrowLeft className="size-5" />
           </Link>
-          <div>
-            <h1 className="text-xl font-bold text-white drop-shadow-lg sm:text-2xl">
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-bold text-white drop-shadow-lg sm:text-2xl">
               {currentScene.name}
             </h1>
-            <p className="text-xs text-white/80">{currentScene.description}</p>
+            {currentScene.description && (
+              <p className="line-clamp-2 text-[11px] text-white/80 sm:line-clamp-none sm:text-xs">
+                {currentScene.description}
+              </p>
+            )}
           </div>
         </div>
       </header>
@@ -169,17 +176,19 @@ export function Tour() {
       {/* Scene List Panel */}
       <aside
         className={cn(
-          "pointer-events-none absolute z-20 flex h-[calc(100vh-5rem)] w-full max-w-[340px] flex-col gap-2 bg-white/10 p-4 backdrop-blur-md transition-all duration-300 sm:left-4 sm:top-20 sm:h-auto sm:max-h-[65vh] sm:rounded-2xl sm:border sm:border-white/20",
-          sceneListOpen ? "left-0 top-20" : "-left-full",
+          "pointer-events-none absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] top-auto z-20 flex h-auto max-h-[min(65dvh,calc(100dvh_-_12rem))] w-auto max-w-none flex-col gap-2 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/85 p-3 shadow-xl backdrop-blur-md transition-all duration-300 motion-reduce:transition-none sm:inset-x-auto sm:left-4 sm:top-20 sm:bottom-auto sm:h-auto sm:max-h-[65vh] sm:w-full sm:max-w-[340px] sm:rounded-2xl sm:border-white/20 sm:bg-white/10 sm:p-4",
+          sceneListOpen
+            ? "translate-y-0 opacity-100"
+            : "translate-y-[calc(100%_+_5rem)] opacity-0 sm:-left-full sm:translate-y-0"
         )}
       >
-        <div className="pointer-events-auto flex flex-col gap-3">
+        <div className="pointer-events-auto flex shrink-0 flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white">Daftar Scene</h2>
             <button
               type="button"
               onClick={() => setSceneListOpen(false)}
-              className="sm:hidden flex size-6 items-center justify-center rounded-full bg-white/10 text-white"
+              className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:hidden"
               aria-label="Tutup daftar scene"
             >
               <X className="size-4" />
@@ -190,16 +199,38 @@ export function Tour() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/60" />
             <input
-              type="text"
+              type="search"
+              aria-label="Cari scene"
               placeholder="Cari scene..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-white/20 bg-white/10 px-3 py-2 pl-9 text-sm text-white placeholder-white/60 backdrop-blur-md focus:border-[#1e6fe8] focus:outline-none"
+              className="w-full min-w-0 rounded-xl border border-white/20 bg-white/10 px-3 py-2 pl-9 text-base text-white placeholder-white/60 backdrop-blur-md focus:border-[#1e6fe8] focus:outline-none sm:text-sm"
             />
           </div>
+          {showTourGuide && (
+            <div className="relative rounded-xl border border-white/15 bg-slate-950/45 p-3 pr-10 text-xs text-white/85">
+              <button
+                type="button"
+                onClick={() => setShowTourGuide(false)}
+                aria-label="Tutup petunjuk"
+                className="absolute right-2 top-2 flex size-6 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+              <p className="font-semibold text-white">Petunjuk jelajah</p>
+              <p className="mt-1">
+                Pilih lokasi dari daftar. Seret foto untuk melihat sekeliling;
+                cubit, gulir, atau gunakan tombol untuk memperbesar.
+              </p>
+            </div>
+          )}
+          <LocationInfoPanel
+            sceneId={currentScene.id}
+            className="max-w-full"
+          />
         </div>
 
-        <div className="pointer-events-auto flex flex-col gap-3 overflow-y-auto">
+        <div className="pointer-events-auto min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {Object.entries(filteredGroups).map(([group, groupScenes]) => (
             <div key={group}>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/70">
@@ -241,19 +272,20 @@ export function Tour() {
         <button
           type="button"
           onClick={() => setSceneListOpen(true)}
-          className="pointer-events-auto absolute bottom-4 left-4 z-20 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-white backdrop-blur-md transition hover:bg-white/20 sm:hidden"
+          aria-label="Buka daftar scene"
+          className="pointer-events-auto absolute bottom-[calc(env(safe-area-inset-bottom)+5rem)] left-3 z-20 flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-white backdrop-blur-md transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:hidden"
         >
           <span className="text-sm font-semibold">Daftar Scene</span>
         </button>
       )}
 
       {/* Control Menu Bar */}
-      <div className="pointer-events-none absolute bottom-4 right-4 z-20">
+      <div className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] right-3 z-20 sm:bottom-4 sm:right-4">
         <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-white/90 p-2 shadow-lg backdrop-blur-md">
           <button
             type="button"
             onClick={handleZoomIn}
-            className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
+            className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
             aria-label="Zoom in"
           >
             <Plus className="size-5" />
@@ -261,7 +293,7 @@ export function Tour() {
           <button
             type="button"
             onClick={handleZoomOut}
-            className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
+            className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
             aria-label="Zoom out"
           >
             <Minus className="size-5" />
@@ -269,7 +301,7 @@ export function Tour() {
           <button
             type="button"
             onClick={handleResetView}
-            className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
+            className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
             aria-label="Reset view"
           >
             <RotateCcw className="size-5" />
@@ -277,7 +309,7 @@ export function Tour() {
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="flex size-10 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900"
+            className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
             aria-label={isFullscreen ? "Keluar dari layar penuh" : "Layar penuh"}
           >
             {isFullscreen ? (

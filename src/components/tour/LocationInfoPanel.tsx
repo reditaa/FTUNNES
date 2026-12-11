@@ -1,0 +1,31 @@
+import { getLocationFunction } from "@/data/locationFunctions"
+import { cn } from "@/lib/utils"
+
+interface LocationInfoPanelProps {
+  sceneId: string
+  className?: string
+}
+
+export function LocationInfoPanel({
+  sceneId,
+  className,
+}: LocationInfoPanelProps) {
+  const purpose = getLocationFunction(sceneId)
+  if (!purpose) return null
+
+  return (
+    <div
+      role="note"
+      aria-label="Fungsi utama gedung"
+      className={cn(
+        "min-w-0 max-w-xs rounded-lg border border-white/15 bg-slate-950/65 px-3 py-2 text-white shadow-md backdrop-blur-md",
+        className
+      )}
+    >
+      <span className="block text-[10px] font-semibold uppercase tracking-wide text-white/70">
+        Fungsi utama
+      </span>
+      <p className="mt-0.5 text-xs leading-snug">{purpose}</p>
+    </div>
+  )
+}
