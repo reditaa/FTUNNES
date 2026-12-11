@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import { Link } from "react-router-dom"
 import { Play } from "lucide-react"
 import {
@@ -7,11 +7,35 @@ import {
   type JalanScene,
 } from "@/data/jalan"
 import { getSavedJalanProgress } from "@/data/jalanProgress"
+import { petaTeks } from "@/data/petaTeks"
 import {
   TiltedGridHero,
   type TiltedGridImage,
 } from "@/components/ui/tilted-grid-hero"
+import { LocationMap } from "@/components/ui/expand-map"
 import "./landing.css"
+
+type PetaPositionStyle = CSSProperties & {
+  [key: `--peta-${string}`]: string
+}
+
+// Ubah angka ini untuk memindahkan peta.
+const PETA_POSISI = {
+  kanan: "clamp(16px, 3vw, 48px)",
+  bawah: "clamp(16px, 2vh, 32px)",
+  atasLayarPendek: "clamp(16px, 2vh, 24px)",
+  tengahPonsel: "50%",
+  transformPonsel: "translateX(-50%)",
+} as const
+
+const petaPositionStyle: PetaPositionStyle = {
+  right: PETA_POSISI.kanan,
+  bottom: PETA_POSISI.bawah,
+  "--peta-short-top": PETA_POSISI.atasLayarPendek,
+  "--peta-mobile-left": PETA_POSISI.tengahPonsel,
+  "--peta-mobile-transform": PETA_POSISI.transformPonsel,
+  "--peta-bottom": PETA_POSISI.bawah,
+}
 
 const TILTED_GRID_SCENE_IDS = [
   "gde1",
@@ -53,6 +77,7 @@ export function Hero() {
   const [isSmall, setIsSmall] = useState(() =>
     window.matchMedia("(max-width: 639px)").matches
   )
+  const [isPetaExpanded, setIsPetaExpanded] = useState(false)
   const [savedProgress] = useState(() => getSavedJalanProgress())
   const resumableProgress =
     savedProgress && savedProgress.scene.id !== START_JALAN_SCENE_ID
@@ -82,6 +107,13 @@ export function Hero() {
       />
       <div aria-hidden="true" className="landing-hero-scrim" />
       <div aria-hidden="true" className="landing-hero-bottom-scrim" />
+
+      <LocationMap
+        {...petaTeks}
+        className={isPetaExpanded ? "landing-map-position-expanded" : ""}
+        style={petaPositionStyle}
+        onExpandedChange={setIsPetaExpanded}
+      />
 
       <div className="landing-content">
         <h1 className="landing-title">

@@ -204,12 +204,12 @@
 
 @media (max-width: 639px) {
   .landing-content {
-    gap: clamp(10px, 1.8svh, 18px);
+    gap: clamp(8px, 1svh, 12px);
     padding: clamp(84px, 11svh, 140px) 20px clamp(20px, 4svh, 46px);
   }
 
   .landing-gallery {
-    height: clamp(230px, 47svh, 620px);
+    height: 230px;
   }
 
   .landing-actions {
