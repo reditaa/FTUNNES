@@ -33,7 +33,7 @@ export function PhotoHotspot({
 
   const isPending = Boolean(hotspot.pending && !hotspot.to)
 
-  // On touch screens, briefly show non-back-arrow labels for 3 seconds on scene open
+  // Di layar sentuh, tampilkan label non-panah kembali selama 3 detik saat scene dibuka
   useEffect(() => {
     if (isBackArrow || typeof window === "undefined") return
     const isTouch =
@@ -73,7 +73,7 @@ export function PhotoHotspot({
 
   return (
     <div className="relative flex size-16 items-center justify-center">
-      {/* Hitbox unchanged (96x96px centered on arrow) */}
+      {/* Hitbox tetap (96x96px di tengah panah) */}
       <button
         type="button"
         onMouseDown={(e) => e.stopPropagation()}
@@ -97,7 +97,7 @@ export function PhotoHotspot({
         }
       />
 
-      {/* Orange glow pulse ring behind chevron (disabled in reduced motion) */}
+      {/* Cincin glow oranye di belakang chevron (dimatikan di reduced motion) */}
       <span
         aria-hidden="true"
         className="animate-arrow-glow pointer-events-none absolute left-1/2 top-1/2 z-0 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full max-sm:size-20"
@@ -108,14 +108,14 @@ export function PhotoHotspot({
         }}
       />
 
-      {/* Only the chevron SVG container rotates; slightly larger (1.2x) on mobile */}
+      {/* Hanya container SVG chevron yang berputar; sedikit lebih besar (1.2x) di mobile */}
       <div
         className="pointer-events-none relative z-10 max-sm:scale-[1.2]"
         style={{ transform: `rotate(${hotspot.rotate || 0}deg)` }}
       >
-        {/* Forward-backward subtle nudge along arrow direction */}
+        {/* Nudge halus maju-mundur sepanjang arah panah */}
         <div className="animate-arrow-nudge">
-          {/* 3D perspective container for the chevron */}
+          {/* Container perspektif 3D untuk chevron */}
           <div
             className="relative transition-transform duration-200"
             style={{
@@ -123,7 +123,7 @@ export function PhotoHotspot({
               perspective: "500px",
             }}
           >
-            {/* Soft dark shadow underneath */}
+            {/* Bayangan gelap lembut di bawah */}
             <div
               className="pointer-events-none absolute inset-0"
               style={{
@@ -138,7 +138,7 @@ export function PhotoHotspot({
               />
             </div>
 
-            {/* Secondary light-orange chevron behind (~40% opacity) */}
+            {/* Chevron oranye sekunder di belakang (~40% opacity) */}
             <div
               className="pointer-events-none absolute inset-0"
               style={{
@@ -152,7 +152,7 @@ export function PhotoHotspot({
               />
             </div>
 
-            {/* Main orange chevron with crisp 2px outer white outline */}
+            {/* Chevron oranye utama dengan outline putih 2px */}
             <div
               className={cn(
                 "pointer-events-none relative",
@@ -174,7 +174,7 @@ export function PhotoHotspot({
         </div>
       </div>
 
-      {/* Upright (0deg) single-line label pill, always above glow (z-20) */}
+      {/* Label pill tegak (0deg), selalu di atas glow (z-20) */}
       <div
         aria-hidden={!showLabel}
         className={cn(
@@ -190,7 +190,7 @@ export function PhotoHotspot({
         </p>
       </div>
 
-      {/* Pending action toast (2s) */}
+      {/* Toast aksi pending (2s) */}
       {isPending && (
         <div
           aria-hidden={!showLabels}

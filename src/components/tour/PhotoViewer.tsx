@@ -74,7 +74,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     const [showInstructions, setShowInstructions] = useState(true)
     const [isInitialLoading, setIsInitialLoading] = useState(true)
 
-    // Cross-fade state without black screen
+    // State cross-fade tanpa layar hitam
     const [activeImage, setActiveImage] = useState(scene.image)
     const [outgoingImage, setOutgoingImage] = useState<string | null>(null)
     const [incomingVisible, setIncomingVisible] = useState(true)
@@ -92,7 +92,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-    // Reset zoom/pan and run smooth forward zoom + cross-fade on scene change
+    // Reset zoom/pan dan jalankan zoom maju halus + cross-fade saat ganti scene
     useEffect(() => {
       setZoom(1)
       setPosition({ x: 0, y: 0 })
@@ -183,7 +183,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       [getMaxPosition]
     )
 
-    // Mouse pan
+    // Pan mouse
     const handleMouseDown = useCallback(
       (e: React.MouseEvent) => {
         if (isEditorMode) return
@@ -207,7 +207,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       setIsDragging(false)
     }, [])
 
-    // Touch pan & pinch zoom
+    // Pan sentuh & zoom cubit
     const handleTouchStart = useCallback(
       (e: React.TouchEvent) => {
         if (isEditorMode) return
@@ -255,7 +255,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       pinchStartDistRef.current = null
     }, [])
 
-    // Wheel zoom
+    // Zoom scroll
     const handleWheel = useCallback(
       (e: WheelEvent) => {
         e.preventDefault()
@@ -276,7 +276,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       return () => container.removeEventListener("wheel", handleWheel)
     }, [handleWheel])
 
-    // Editor click
+    // Klik editor
     const handlePhotoClick = useCallback(
       (e: React.MouseEvent) => {
         if (!isEditorMode || !onEditorClick || !imageRef.current) return
@@ -288,13 +288,13 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       [isEditorMode, onEditorClick]
     )
 
-    // Hide instructions after delay
+    // Sembunyikan petunjuk setelah jeda
     useEffect(() => {
       const timer = window.setTimeout(() => setShowInstructions(false), 7000)
       return () => window.clearTimeout(timer)
     }, [])
 
-    // Escape key to reset view
+    // Tombol Escape untuk reset tampilan
     useEffect(() => {
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === "Escape") resetView()
@@ -303,7 +303,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       return () => window.removeEventListener("keydown", handleKeyDown)
     }, [resetView])
 
-    // Compute off-screen hotspot edge indicators
+    // Hitung indikator pinggir untuk hotspot di luar layar
     const updateEdgeIndicators = useCallback(() => {
       if (!showHotspots || clampHotspotsMargin !== undefined) {
         setEdgeIndicators([])
@@ -461,14 +461,14 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Photo container */}
+        {/* Container foto */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div
             ref={imageRef}
             className="relative"
             style={transformStyle}
           >
-            {/* Outgoing image underneath (prevents black screen on transition) */}
+            {/* Gambar keluar di bawah (mencegah layar hitam saat transisi) */}
             {outgoingImage && (
               <img
                 src={outgoingImage}
@@ -486,7 +486,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
               />
             )}
 
-            {/* Active / Incoming image */}
+            {/* Gambar aktif / masuk */}
             <img
               src={activeImage}
               alt={scene.name}
@@ -646,7 +646,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
           </div>
         )}
 
-        {/* Off-screen hotspot edge indicators */}
+        {/* Indikator pinggir untuk hotspot di luar layar */}
         {showHotspots && edgeIndicators.map((ind) => {
           const posStyle: React.CSSProperties =
             ind.edge === "left"
@@ -677,7 +677,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
           )
         })}
 
-        {/* Initial loading indicator only */}
+        {/* Indikator loading awal saja */}
         {isInitialLoading && !outgoingImage && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-slate-950/70">
             <div className="rounded-full border border-white/15 bg-slate-900/80 px-5 py-2.5 text-sm font-medium text-white backdrop-blur-md">
@@ -686,7 +686,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
           </div>
         )}
 
-        {/* Instructions overlay */}
+        {/* Overlay petunjuk */}
         {enableInstructions && showInstructions && !isEditorMode && (
           <div
             aria-hidden={!showInformation}
@@ -723,7 +723,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
           </div>
         )}
 
-        {/* Editor mode click indicator (dev only) */}
+        {/* Indikator klik mode editor (hanya dev) */}
         {import.meta.env.DEV && isEditorMode && (
           <div className="pointer-events-none absolute inset-0 cursor-crosshair" />
         )}

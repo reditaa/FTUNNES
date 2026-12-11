@@ -69,7 +69,7 @@ function PanoramaContent({
     cameraRef.current = camera as THREE.PerspectiveCamera
   }, [camera, cameraRef])
 
-  // Set initial yaw if specified
+  // Set yaw awal jika ditentukan
   useEffect(() => {
     if (currentScene.initialYaw !== undefined && controlsRef.current) {
       const initialAzimuth = THREE.MathUtils.degToRad(currentScene.initialYaw)
@@ -85,7 +85,7 @@ function PanoramaContent({
       controlsRef.current.autoRotate = false
     }
 
-    // Report camera yaw for editor mode
+    // Laporkan yaw kamera untuk mode editor
     if (isEditorMode && onCameraYawChange && controlsRef.current) {
       const azimuth = controlsRef.current.getAzimuthalAngle()
       const yaw = THREE.MathUtils.radToDeg(azimuth)
@@ -93,7 +93,7 @@ function PanoramaContent({
     }
   })
 
-  // Editor mode click handler
+  // Handler klik mode editor
   const handleCanvasClick = useCallback(
     (event: THREE.Event) => {
       if (!isEditorMode || !onEditorClick) return
@@ -101,7 +101,7 @@ function PanoramaContent({
       const mouse = event as unknown as { point: THREE.Vector3 }
       const point = mouse.point
 
-      // Convert 3D point to yaw/pitch
+      // Konversi titik 3D ke yaw/pitch
       const spherical = new THREE.Spherical().setFromVector3(point)
       const yaw = THREE.MathUtils.radToDeg(spherical.theta)
       const pitch = 90 - THREE.MathUtils.radToDeg(spherical.phi)
@@ -125,7 +125,7 @@ function PanoramaContent({
           ))}
       </Suspense>
 
-      {/* Editor mode click handler */}
+      {/* Handler klik mode editor */}
       {isEditorMode && (
         <mesh onClick={handleCanvasClick}>
           <sphereGeometry args={[49, 60, 40]} />
@@ -204,7 +204,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
     const currentSceneId = activeSceneId || internalSceneId
     const currentScene = (scenes.find((s) => s.id === currentSceneId) || scenes[0]) as PanoramaScene
 
-    // Preload neighbor textures
+    // Preload texture tetangga
     useEffect(() => {
       if (!webglAvailable) return
 
@@ -219,7 +219,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
             texture.colorSpace = SRGBColorSpace
             textureCache.current.set(scene.image, texture)
 
-            // Dispose old textures if cache is too large
+            // Hapus texture lama jika cache terlalu besar
             if (textureCache.current.size > 3) {
               const firstKey = textureCache.current.keys().next().value
               if (firstKey) {
@@ -233,7 +233,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
       })
 
       return () => {
-        // Clean up on unmount
+        // Bersihkan saat unmount
         textureCache.current.forEach((texture) => texture.dispose())
         textureCache.current.clear()
       }
@@ -245,7 +245,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
           setInternalSceneId(sceneId)
           if (onSceneChange) onSceneChange(sceneId)
 
-          // Set arriveYaw if provided
+          // Set arriveYaw jika diberikan
           if (arriveYaw !== undefined && controlsRef.current) {
             const targetAzimuth = THREE.MathUtils.degToRad(arriveYaw)
             controlsRef.current.setAzimuthalAngle(targetAzimuth)
@@ -258,7 +258,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
           setInternalSceneId(sceneId)
           if (onSceneChange) onSceneChange(sceneId)
 
-          // Set arriveYaw after scene change
+          // Set arriveYaw setelah ganti scene
           if (arriveYaw !== undefined && controlsRef.current) {
             const targetAzimuth = THREE.MathUtils.degToRad(arriveYaw)
             controlsRef.current.setAzimuthalAngle(targetAzimuth)
@@ -305,7 +305,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
     const resetView = useCallback(() => {
       if (controlsRef.current) {
         controlsRef.current.reset()
-        // Reset to initialYaw if available
+        // Reset ke initialYaw jika tersedia
         if (currentScene.initialYaw !== undefined) {
           const initialAzimuth = THREE.MathUtils.degToRad(currentScene.initialYaw)
           controlsRef.current.setAzimuthalAngle(initialAzimuth)
@@ -338,7 +338,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
       return () => clearTimeout(timer)
     }, [])
 
-    // Editor mode toggle
+    // Toggle mode editor
     useEffect(() => {
       const handleKeyPress = (e: KeyboardEvent) => {
         if (e.key === "e" && e.ctrlKey && import.meta.env.DEV) {
@@ -403,7 +403,7 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
           </div>
         )}
 
-        {/* Editor mode UI */}
+        {/* UI mode editor */}
         {isEditorMode && import.meta.env.DEV && (
           <div className="pointer-events-none absolute top-4 right-4 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 p-4 text-yellow-300 backdrop-blur-md">
             <div className="pointer-events-auto mb-3 flex items-center justify-between gap-4">

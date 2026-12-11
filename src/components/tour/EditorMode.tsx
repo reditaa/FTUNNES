@@ -80,7 +80,7 @@ export function EditorMode({
             {kind === "hotspot" && (
               <div className="flex items-center gap-2">
                 <label htmlFor="rotate" className="shrink-0">
-                  Rotate:
+                  Putar:
                 </label>
                 <input
                   id="rotate"
