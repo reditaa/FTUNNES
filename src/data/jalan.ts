@@ -496,14 +496,30 @@ export const jalanScenes: JalanScene[] = [
     name: "Gedung E6",
     hotspots: [
       {
+        to: "arahgde8-e9",
+        label: "Kembali ke Menuju E8 / E9",
+        x: 28,
+        y: 80,
+        rotate: 200,
+      },
+      {
         to: "arahgde12-e6",
         label: "Kembali ke Persimpangan E12 / E6",
-        x: 50,
-        y: 82,
-        rotate: 180,
+        x: 72,
+        y: 80,
+        rotate: 160,
       },
     ],
-    markers: [{ label: "Gedung E6", x: 50, y: 38 }],
+    markers: [
+      { to: "arahgde8-e9", label: "Menuju E8 / E9", x: 28, y: 70 },
+      {
+        to: "arahgde12-e6",
+        label: "Persimpangan E12 / E6",
+        x: 72,
+        y: 70,
+      },
+      { label: "Gedung E6", x: 50, y: 38 },
+    ],
   }),
 
   // Q. Tikungan_Arah_Gd_E8___E9
@@ -597,8 +613,18 @@ export const jalanScenes: JalanScene[] = [
         y: 58,
         rotate: 0,
       },
+      {
+        to: "gde6",
+        label: "Gedung E6",
+        x: 68,
+        y: 70,
+        rotate: 70,
+      },
     ],
-    markers: [{ label: "Menuju E8 / E9", x: 50, y: 22 }],
+    markers: [
+      { label: "Menuju E8 / E9", x: 50, y: 22 },
+      { to: "gde6", label: "Gedung E6", x: 68, y: 60 },
+    ],
   }),
 
   // S. Persimpangan_Gd_E7___Gd_E8
