@@ -1,16 +1,16 @@
-// Photo hotspot (for regular photos)
+// Hotspot untuk foto biasa
 export interface PhotoHotspot {
   to: string
   label: string
-  x: number // percentage 0-100
-  y: number // percentage 0-100
-  rotate?: number // direction in degrees (0 = up/forward, positive clockwise)
+  x: number // persentase 0-100
+  y: number // persentase 0-100
+  rotate?: number // arah dalam derajat (0 = ke atas/maju, positif searah jarum jam)
   scale?: number
-  pending?: boolean // true if the hotspot destination is not available yet
-  auto?: boolean // true if auto-generated
+  pending?: boolean // true jika tujuan hotspot belum tersedia
+  auto?: boolean // true jika dibuat otomatis
 }
 
-// Panorama hotspot (for 360° images)
+// Hotspot untuk panorama 360°
 export interface PanoramaHotspot {
   to: string
   label: string
@@ -19,7 +19,7 @@ export interface PanoramaHotspot {
   arriveYaw?: number
 }
 
-// Photo scene (regular photo)
+// Scene foto biasa
 export interface PhotoScene {
   type: "photo"
   id: string
@@ -33,7 +33,7 @@ export interface PhotoScene {
   hotspots: PhotoHotspot[]
 }
 
-// Panorama scene (360° image)
+// Scene panorama 360°
 export interface PanoramaScene {
   type: "panorama"
   id: string
@@ -47,52 +47,52 @@ export interface PanoramaScene {
   hotspots: PanoramaHotspot[]
 }
 
-// Discriminated union for all scene types
+// Union untuk semua tipe scene
 export type Scene = PhotoScene | PanoramaScene
 
-// Legacy Hotspot type for backward compatibility
+// Tipe Hotspot lama untuk kompatibilitas
 export type Hotspot = PhotoHotspot | PanoramaHotspot
 
-// Import generated scenes
+// Import scene yang dibuat otomatis
 import generatedScenesRaw from './scenes.generated.json'
 import { sceneOverrides, applyOverrides } from './scenes.overrides'
 
-// Type guard for generated scenes
+// Type guard untuk scene yang dibuat otomatis
 const isPhotoScene = (scene: any): scene is PhotoScene => {
   return scene.type === 'photo'
 }
 
-// Cast generated scenes to proper types
+// Konversi scene yang dibuat otomatis ke tipe yang benar
 const generatedScenes: PhotoScene[] = (generatedScenesRaw as any[]).filter(isPhotoScene)
 
-// Apply overrides to generated scenes
+// Terapkan override ke scene yang dibuat otomatis
 const photoScenes = applyOverrides(generatedScenes, sceneOverrides)
 
-// Existing panorama scenes (if any)
+// Scene panorama yang ada (jika ada)
 const panoramaScenes: PanoramaScene[] = []
 
-// Combine all scenes
+// Gabungkan semua scene
 export const scenes: Scene[] = [...photoScenes, ...panoramaScenes]
 
-// Validation function for development
+// Fungsi validasi untuk pengembangan
 export function validateScenes(): void {
   if (import.meta.env.PROD) return
 
   const sceneIds = new Set(scenes.map((s) => s.id))
   const warnings: string[] = []
 
-  // Check for invalid 'to' references
+  // Cek referensi 'to' yang tidak valid
   scenes.forEach((scene) => {
     scene.hotspots.forEach((hotspot) => {
       if (!sceneIds.has(hotspot.to)) {
         warnings.push(
-          `Scene "${scene.name}" has hotspot pointing to non-existent scene id: "${hotspot.to}"`
+          `Scene "${scene.name}" punya hotspot ke scene id yang tidak ada: "${hotspot.to}"`
         )
       }
     })
   })
 
-  // Check for bidirectional connections
+  // Cek koneksi dua arah
   const connections = new Map<string, Set<string>>()
   scenes.forEach((scene) => {
     connections.set(scene.id, new Set(scene.hotspots.map((h) => h.to)))
@@ -103,13 +103,13 @@ export function validateScenes(): void {
       const targetConnections = connections.get(hotspot.to)
       if (!targetConnections?.has(scene.id)) {
         warnings.push(
-          `Connection is not bidirectional: "${scene.name}" → "${hotspot.to}" exists but reverse does not`
+          `Koneksi tidak dua arah: "${scene.name}" → "${hotspot.to}" ada tapi balikannya tidak`
         )
       }
     })
   })
 
-  // Check for unreachable scenes from first scene
+  // Cek scene yang tidak bisa dicapai dari scene pertama
   const firstScene = scenes[0]
   const visited = new Set<string>()
   const queue = [firstScene.id]
@@ -127,19 +127,19 @@ export function validateScenes(): void {
 
   scenes.forEach((scene) => {
     if (!visited.has(scene.id)) {
-      warnings.push(`Scene "${scene.name}" is unreachable from first scene "${firstScene.name}"`)
+      warnings.push(`Scene "${scene.name}" tidak bisa dicapai dari scene pertama "${firstScene.name}"`)
     }
   })
 
   if (warnings.length > 0) {
-    console.warn("⚠️ Scene validation warnings:")
+    console.warn("⚠️ Peringatan validasi scene:")
     warnings.forEach((w) => console.warn(`  - ${w}`))
   } else {
-    console.log("✅ Scene validation passed: all scenes are properly connected")
+    console.log("✅ Validasi scene lulus: semua scene terhubung dengan benar")
   }
 }
 
-// Run validation in development
+// Jalankan validasi di pengembangan
 if (import.meta.env.DEV) {
   validateScenes()
 }

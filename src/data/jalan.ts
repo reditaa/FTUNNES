@@ -4,8 +4,8 @@ import generatedScenesRaw from "@/data/scenes.generated.json"
 export interface JalanMarker {
   to?: string
   label: string
-  x: number // percentage 0-100
-  y: number // percentage 0-100
+  x: number // persentase 0-100
+  y: number // persentase 0-100
   kind?: "building" | "info" | "motor"
 }
 

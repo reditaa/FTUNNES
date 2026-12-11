@@ -1,7 +1,7 @@
 /**
- * Manual overrides for photo scenes.
- * This file is NOT overwritten by the import-photos script.
- * Use this to customize descriptions, hotspot positions, and other settings.
+ * Override manual untuk scene foto.
+ * File ini TIDAK ditimpa oleh skrip import-photos.
+ * Gunakan untuk mengubah deskripsi, posisi hotspot, dan pengaturan lain.
  */
 
 import type { PhotoHotspot } from './scenes'
@@ -15,8 +15,8 @@ export interface SceneOverride {
 }
 
 export const sceneOverrides: Record<string, SceneOverride> = {
-  // Add overrides here by scene ID
-  // Example:
+  // Tambahkan override di sini berdasarkan scene ID
+  // Contoh:
   // 'gapuraftdepan': {
   //   description: 'Gapura utama Fakultas Teknik UNNES',
   //   hotspots: [
@@ -25,7 +25,7 @@ export const sceneOverrides: Record<string, SceneOverride> = {
   // },
 }
 
-// Helper to apply overrides to generated scenes
+// Helper untuk menerapkan override ke scene yang dibuat otomatis
 export function applyOverrides<T extends { id: string }>(
   scenes: T[],
   overrides: Record<string, SceneOverride>
@@ -33,12 +33,12 @@ export function applyOverrides<T extends { id: string }>(
   return scenes.map(scene => {
     const override = overrides[scene.id]
     if (!override) return scene
-    
+
     return {
       ...scene,
       ...override,
-      hotspots: override.hotspots !== undefined 
-        ? override.hotspots 
+      hotspots: override.hotspots !== undefined
+        ? override.hotspots
         : (scene as any).hotspots
     }
   })
