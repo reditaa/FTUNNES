@@ -3,52 +3,53 @@
 import * as React from "react"
 
 /**
- * Morph Gallery — a photo gallery whose slides dissolve into each other
- * through noise instead of cutting or cross-fading.
+ * Morph Gallery — galeri foto yang slide-nya saling melalui noise
+ * alih-alih memotong atau cross-fade.
  *
- * The transition is one full-screen shader pass over two textures. An fbm
- * noise field gives every pixel a threshold, and the progress value sweeps
- * past those thresholds, so the outgoing frame tears away in drifting tatters
- * rather than fading uniformly. The threshold is biased by the luminance of
- * the *incoming* frame, which makes its bright areas burn through first — the
- * detail that stops it reading as a generic dissolve filter.
+ * Transisi adalah satu pass shader layar penuh di atas dua tekstur. Field
+ * noise fbm memberikan threshold ke setiap piksel, dan nilai progress menyapu
+ * melewati threshold tersebut, sehingga frame keluar terkoyak dalam serpihan
+ * yang melayang alih-alih memudar secara seragam. Threshold dibias oleh
+ * luminance frame *masuk*, yang membuat area terangnya menyala duluan — detail
+ * yang mencegahnya terbaca sebagai filter dissolve generik.
  *
- * Self-contained: raw WebGL, React is the only import. No gallery library, no
- * animation library, no CSS file. The canvas sizes itself from its own box.
+ * Self-contained: WebGL mentah, React adalah satu-satunya import. Tidak ada
+ * library galeri, tidak ada library animasi, tidak ada file CSS. Canvas
+ * mengukur dirinya dari kotaknya sendiri.
  *
- * Textures need CORS. An image served without `Access-Control-Allow-Origin`
- * cannot be uploaded to WebGL at all, so the component detects that and falls
- * back to a plain DOM cross-fade — the gallery still works, it just stops
- * morphing. That is the difference between "no shader" and "black rectangle".
+ * Tekstur butuh CORS. Gambar yang disajikan tanpa `Access-Control-Allow-Origin`
+ * tidak bisa diupload ke WebGL sama sekali, jadi komponen mendeteksi itu dan
+ * fallback ke cross-fade DOM biasa — galeri masih berfungsi, cuma berhenti
+ * morphing. Itu perbedaan antara "no shader" dan "kotak hitam".
  */
 
 export type MorphItem = {
-  /** Full-size image. Must be served with CORS headers to be morphed. */
+  /** Gambar ukuran penuh. Harus disajikan dengan header CORS untuk dimorph. */
   src: string
-  /** Thumbnail for the strip. Falls back to `src`, which is wasteful. */
+  /** Thumbnail untuk strip. Fallback ke `src`, yang boros. */
   thumb?: string
   alt?: string
 }
 
 export type MorphGalleryProps = {
   items: MorphItem[]
-  /** **Must be a definite length.** The canvas fills this box. */
+  /** **Harus panjang yang pasti.** Canvas mengisi kotak ini. */
   height?: string
-  /** Milliseconds of dissolve. */
+  /** Milidetik dissolve. */
   duration?: number
-  /** fbm frequency. Higher tears into finer shreds. */
+  /** Frekuensi fbm. Lebih tinggi mengoyak menjadi serpihan lebih halus. */
   noiseScale?: number
-  /** Width of the dissolve front, in threshold units. 0 is a hard edge. */
+  /** Lebar dissolve front, dalam unit threshold. 0 adalah edge keras. */
   edge?: number
-  /** How far the frames slide against each other while dissolving. */
+  /** Seberapa jauh frame saling geser saat dissolving. */
   drift?: number
-  /** Wrap past the ends. */
+  /** Wrap melewati ujung. */
   loop?: boolean
-  /** Milliseconds between automatic advances. 0 (default) is off. */
+  /** Milidetik antara advance otomatis. 0 (default) mati. */
   autoplay?: number
   arrows?: boolean
   thumbnails?: boolean
-  /** Controlled index. Omit for uncontrolled. */
+  /** Index terkontrol. Hilangkan untuk uncontrolled. */
   index?: number
   defaultIndex?: number
   onIndexChange?: (index: number) => void
@@ -56,22 +57,22 @@ export type MorphGalleryProps = {
 }
 
 // #region gallery
-/** Wrap past the ends when looping, clamp at them when not. */
+/** Wrap melewati ujung saat looping, clamp di ujung saat tidak. */
 export const wrapIndex = (i: number, n: number, loop: boolean): number => {
   if (n <= 0) return 0
   return loop ? ((i % n) + n) % n : Math.min(Math.max(i, 0), n - 1)
 }
 
-/** Quintic in-out: the dissolve starts and ends still, and hurries the middle. */
+/** Quintic in-out: dissolve mulai dan berhenti diam, dan bergegas di tengah. */
 export const easeInOutQuint = (t: number): number => {
   const x = Math.min(Math.max(t, 0), 1)
   return x < 0.5 ? 16 * x ** 5 : 1 - (-2 * x + 2) ** 5 / 2
 }
 
 /**
- * `object-fit: cover` expressed as a UV scale about the centre. Both factors
- * are <= 1: the sampled window shrinks, so the image crops rather than
- * stretching, whichever way the box is out of proportion.
+ * `object-fit: cover` dinyatakan sebagai skala UV sekitar tengah. Kedua faktor
+ * <= 1: window yang disampling mengecil, jadi gambar dipotong alih-alih
+ * diregangkan, bagaimanapun kotak tidak proporsional.
  */
 export const coverScale = (
   canvasAspect: number,
@@ -152,10 +153,10 @@ float fbm(vec2 v) {
   return value;
 }
 
-// The drift below pushes UVs past the edge of the image, and CLAMP_TO_EDGE
-// answers that by smearing the last row of pixels into long vertical streaks.
-// Reflecting instead keeps real picture there. Done in the shader because
-// MIRRORED_REPEAT is illegal on the non-power-of-two textures photos produce.
+// Drift di bawah mendorong UV melewati tepi gambar, dan CLAMP_TO_EDGE
+// menjawab itu dengan mengoleskan baris piksel terakhir menjadi coret vertikal panjang.
+// Refleksi sebagai gantinya menjaga gambar asli di sana. Dilakukan di shader karena
+// MIRRORED_REPEAT ilegal pada tekstur non-power-of-two yang dihasilkan foto.
 vec2 mirror(vec2 uv) {
   return 1.0 - abs(1.0 - mod(uv, 2.0));
 }
@@ -169,13 +170,13 @@ vec2 coverUV(vec2 uv, float imgAspect) {
 }
 
 void main() {
-  // Widen the sweep by one edge at each end, so progress 0 and 1 are fully
-  // one image or the other rather than already half-dissolved.
+  // Perlebar sweep satu edge di setiap ujung, jadi progress 0 dan 1 sepenuhnya
+  // satu gambar atau yang lain alih-alih sudah setengah-dissolved.
   float adjusted = u_progress * (1.0 + 2.0 * u_edge) - u_edge;
 
   float noise = fbm(v_uv * u_scale + vec2(0.0, u_progress * u_direction)) * 0.5 + 0.5;
-  // Bias the threshold by how bright the incoming frame is here: its lit areas
-  // cross the front first, so the new image appears to burn through the old.
+  // Bias threshold seberapa terang frame masuk di sini: area terangnya
+  // menyeberang front duluan, jadi gambar baru tampak menyala melalui yang lama.
   noise = smoothstep(
     0.0,
     2.0,
@@ -184,8 +185,8 @@ void main() {
 
   float mixFactor = 1.0 - smoothstep(adjusted - u_edge, adjusted + u_edge, noise);
 
-  // Both frames slide, by different amounts and in opposite directions, so the
-  // tatters have parallax against each other instead of sitting in one plane.
+  // Kedua frame geser, dengan jumlah berbeda dan arah berlawanan, jadi
+  // serpihan punya parallax satu sama lain alih-alih duduk di satu bidang.
   vec2 fromUV = coverUV(
     v_uv + vec2(0.0, noise * u_progress * u_drift * u_direction),
     u_fromAspect
@@ -235,9 +236,9 @@ const link = (gl: WebGLRenderingContext, vertSrc: string, fragSrc: string) => {
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
-    // Without this the texture upload throws and the whole gallery goes black.
-    // With it, a host that sends no CORS header fails here instead — which we
-    // can see, and fall back from.
+    // Tanpa ini upload texture melempar dan seluruh galeri jadi hitam.
+    // Dengan ini, host yang tidak mengirim header CORS gagal di sini — yang
+    // bisa kita lihat, dan fallback dari situ.
     img.crossOrigin = "anonymous"
     img.decoding = "async"
     img.onload = () => resolve(img)
@@ -290,12 +291,12 @@ export default function MorphGallery({
     [index, items.length, loop, onIndexChange],
   )
 
-  // The render loop reads live values through refs, so retuning the dissolve
-  // never tears down the GL context.
+  // Loop render membaca nilai live melalui refs, jadi retuning dissolve
+  // tidak pernah meruntuhkan konteks GL.
   const tuning = React.useRef({ duration, noiseScale, edge, drift, reduced })
   tuning.current = { duration, noiseScale, edge, drift, reduced }
 
-  // A transition is requested by index changes and consumed by the loop.
+  // Transisi diminta oleh perubahan index dan dikonsumsi oleh loop.
   const request = React.useRef<{ from: number; to: number } | null>(null)
   const previous = React.useRef(active)
   React.useEffect(() => {
@@ -304,7 +305,7 @@ export default function MorphGallery({
     previous.current = active
   }, [active])
 
-  // Rebuilding on the source list is the point: new images, new textures.
+  // Rebuild pada daftar sumber adalah poinnya: gambar baru, tekstur baru.
   const sources = items.map((i) => i.src).join("\n")
 
   React.useEffect(() => {
@@ -321,14 +322,14 @@ export default function MorphGallery({
 
     let program: WebGLProgram | null = null
     let buffer: WebGLBuffer | null = null
-    // Indexed by item, with holes: an image that has not arrived yet — or
-    // never will — leaves a null behind rather than shifting its neighbours.
+    // Diindeks oleh item, dengan lubang: gambar yang belum tiba — atau
+    // tidak akan pernah — meninggalkan null alih-alih menggeser tetangganya.
     const textures: (WebGLTexture | null)[] = items.map(() => null)
     const aspects: number[] = items.map(() => 1)
     let raf = 0
     let disposed = false
 
-    // Dissolve state, in the loop rather than in React: it changes every frame.
+    // State dissolve, di loop alih-alih di React: berubah setiap frame.
     let from = active
     let to = active
     let progress = 1
@@ -339,8 +340,8 @@ export default function MorphGallery({
       e.preventDefault()
       cancelAnimationFrame(raf)
     }
-    // A restored context has nothing in it — every object above is gone, so
-    // the only honest response is to build the whole thing again.
+    // Konteks yang dipulihkan tidak punya apa-apa — setiap objek di atas hilang, jadi
+    // respons jujur satu-satunya adalah membangun seluruhnya lagi.
     const onRestored = () => setGeneration((g) => g + 1)
     canvas.addEventListener("webglcontextlost", onLost)
     canvas.addEventListener("webglcontextrestored", onRestored)
@@ -359,8 +360,8 @@ export default function MorphGallery({
 
     let uniforms: Record<string, WebGLUniformLocation | null> = {}
 
-    // Until every image is in, `from` or `to` can point at a hole. Showing the
-    // nearest texture that does exist beats binding null, which draws black.
+    // Sampai setiap gambar masuk, `from` atau `to` bisa menunjuk ke lubang. Menampilkan
+    // tekstur terdekat yang ada lebih baik daripada binding null, yang menggambar hitam.
     const pick = (i: number) => textures[i] ?? textures.find((t) => t) ?? null
 
     const draw = () => {
@@ -375,8 +376,8 @@ export default function MorphGallery({
           to = pending.to
           progress = 0
           startedAt = performance.now()
-          // Direction follows the shortest way round, so a wrap from the last
-          // slide to the first drifts forward like every other step.
+          // Arah mengikuti jalan terpendek, jadi wrap dari slide
+          // terakhir ke pertama melayang maju seperti setiap langkah lain.
           const n = items.length
           const forward = loop
             ? ((pending.to - pending.from + n) % n) * 2 <= n
@@ -386,8 +387,8 @@ export default function MorphGallery({
       }
 
       if (progress < 1) {
-        // Reduced motion keeps the gallery but drops the animation: the slide
-        // is simply there on the next frame.
+        // Reduced motion menjaga galeri tapi menghapus animasi: slide
+        // hanya ada di frame berikutnya.
         const span = t.reduced ? 0 : Math.max(t.duration, 1)
         const elapsed = performance.now() - startedAt
         progress = span === 0 ? 1 : easeInOutQuint(Math.min(elapsed / span, 1))
@@ -445,10 +446,10 @@ export default function MorphGallery({
 
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
 
-        // Each image is uploaded the moment it arrives and the loop starts on
-        // the first one. Waiting for all of them means a black rectangle for
-        // as long as the slowest image takes, which on a real connection is
-        // the whole first impression.
+        // Setiap gambar diupload saat tiba dan loop mulai pada
+        // yang pertama. Menunggu semuanya berarti kotak hitam selama
+        // selama gambar terlambat, yang pada koneksi nyata adalah
+        // seluruh kesan pertama.
         let running = false
         let refused = 0
         await Promise.all(
@@ -459,9 +460,9 @@ export default function MorphGallery({
                 const tex = gl.createTexture()
                 gl.bindTexture(gl.TEXTURE_2D, tex)
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
-                // Photos are not powers of two, so mipmaps and repeat are both
-                // off the table in WebGL1 — clamp and linear are the only
-                // legal pair, and the wrong one renders black with no error.
+                // Foto bukan pangkat dua, jadi mipmaps dan repeat keduanya
+                // tidak tersedia di WebGL1 — clamp dan linear adalah satu-satunya
+                // pasangan legal, dan yang salah menggambar hitam tanpa error.
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
                 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -476,8 +477,8 @@ export default function MorphGallery({
                 }
               },
               () => {
-                // One broken URL should cost one slide, not the effect. Only
-                // when nothing at all loads is there no gallery to shade.
+                // Satu URL rusak harus merugikan satu slide, bukan efek. Hanya
+                // saat tidak ada yang memuat sama sekali tidak ada galeri untuk di-shade.
                 refused += 1
                 if (refused === items.length && !disposed) setFailed(true)
               },
@@ -485,8 +486,8 @@ export default function MorphGallery({
           ),
         )
       } catch {
-        // No WebGL, or a driver that refused the program. Either way: show the
-        // pictures without the morph rather than showing nothing.
+        // Tidak ada WebGL, atau driver yang menolak program. Bagaimanapun: tampilkan
+        // gambar tanpa morph alih-alih tidak menampilkan apa-apa.
         if (!disposed) setFailed(true)
       }
     }
@@ -503,8 +504,8 @@ export default function MorphGallery({
       if (program) gl.deleteProgram(program)
       textures.fill(null)
     }
-    // `active` is read once to seed the first frame; changes arrive through
-    // `request` instead, which is why it is deliberately not a dependency.
+    // `active` dibaca sekali untuk seed frame pertama; perubahan datang melalui
+    // `request` sebagai gantinya, yang kenapa secara sengaja bukan dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sources, generation, items.length, loop])
 
@@ -516,13 +517,13 @@ export default function MorphGallery({
   }, [autoplay, reduced, paused, active, go, items.length])
 
   React.useEffect(() => {
-    // A tab in the background should not silently burn through the gallery.
+    // Tab di latar belakang tidak boleh membakar galeri tanpa suara.
     const sync = () => setPaused(document.hidden)
     document.addEventListener("visibilitychange", sync)
     return () => document.removeEventListener("visibilitychange", sync)
   }, [])
 
-  // ---- pointer and keyboard ------------------------------------------------
+  // ---- pointer dan keyboard ------------------------------------------------
   const swipe = React.useRef<number | null>(null)
   const onPointerDown = (e: React.PointerEvent) => {
     swipe.current = e.clientX
