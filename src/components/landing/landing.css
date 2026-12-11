@@ -13,8 +13,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: 100vh;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   color: #fff;
   background: #07142b;
@@ -202,26 +201,72 @@
   outline-offset: 4px;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 639px) and (orientation: portrait) {
   .landing-content {
-    gap: clamp(8px, 1svh, 12px);
-    padding: clamp(84px, 11svh, 140px) 20px clamp(20px, 4svh, 46px);
+    height: 100%;
+    justify-content: flex-start;
+    gap: clamp(8px, 1.5dvh, 12px);
+    padding: clamp(88px, 12dvh, 104px) 16px
+      calc(env(safe-area-inset-bottom) + 16px);
+  }
+
+  .landing-title {
+    top: 0;
+    max-width: calc(100vw - 32px);
+    max-height: 2.1em;
+    margin: 0;
+    font-size: clamp(1.5rem, 7vw, 2.25rem);
+    line-height: 1.05;
   }
 
   .landing-gallery {
-    height: 230px;
+    height: clamp(220px, 32dvh, 300px);
   }
 
   .landing-actions {
-    width: min(100%, 400px);
+    width: min(100%, 420px);
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
+    margin-top: auto;
   }
 
   .landing-cta {
     width: 100%;
-    min-height: 50px;
+    min-height: 48px;
     flex: none;
+  }
+
+  .landing-resume {
+    margin-top: 12px;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 500px) and (orientation: landscape) {
+  .landing-hero {
+    height: auto;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .landing-content {
+    height: 100%;
+    min-height: 100dvh;
+    justify-content: flex-start;
+    gap: clamp(8px, 2dvh, 12px);
+    padding: clamp(88px, 23dvh, 96px) 20px
+      calc(env(safe-area-inset-bottom) + 12px);
+  }
+
+  .landing-title {
+    top: 0;
+    margin: 0;
+    font-size: clamp(1.5rem, 5vw, 2.25rem);
+    line-height: 1.05;
+  }
+
+  .landing-gallery {
+    height: clamp(120px, 33dvh, 140px);
   }
 }
 

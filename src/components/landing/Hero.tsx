@@ -15,26 +15,15 @@ import {
 import { LocationMap } from "@/components/ui/expand-map"
 import "./landing.css"
 
-type PetaPositionStyle = CSSProperties & {
-  [key: `--peta-${string}`]: string
-}
-
 // Ubah angka ini untuk memindahkan peta.
 const PETA_POSISI = {
   kanan: "clamp(16px, 3vw, 48px)",
-  bawah: "clamp(16px, 2vh, 32px)",
-  atasLayarPendek: "clamp(16px, 2vh, 24px)",
-  tengahPonsel: "50%",
-  transformPonsel: "translateX(-50%)",
+  atas: "clamp(16px, 3vw, 48px)",
 } as const
 
-const petaPositionStyle: PetaPositionStyle = {
+const petaPositionStyle: CSSProperties = {
   right: PETA_POSISI.kanan,
-  bottom: PETA_POSISI.bawah,
-  "--peta-short-top": PETA_POSISI.atasLayarPendek,
-  "--peta-mobile-left": PETA_POSISI.tengahPonsel,
-  "--peta-mobile-transform": PETA_POSISI.transformPonsel,
-  "--peta-bottom": PETA_POSISI.bawah,
+  top: PETA_POSISI.atas,
 }
 
 const TILTED_GRID_SCENE_IDS = [
@@ -75,9 +64,8 @@ const tiltedGridImages: TiltedGridImage[] = TILTED_GRID_SCENE_IDS.map((id) => {
 
 export function Hero() {
   const [isSmall, setIsSmall] = useState(() =>
-    window.matchMedia("(max-width: 639px)").matches
+    window.matchMedia("(max-width: 639px), (max-height: 500px)").matches
   )
-  const [isPetaExpanded, setIsPetaExpanded] = useState(false)
   const [savedProgress] = useState(() => getSavedJalanProgress())
   const resumableProgress =
     savedProgress && savedProgress.scene.id !== START_JALAN_SCENE_ID
@@ -85,7 +73,7 @@ export function Hero() {
       : null
 
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)")
+    const query = window.matchMedia("(max-width: 639px), (max-height: 500px)")
     const updateSize = () => setIsSmall(query.matches)
     query.addEventListener("change", updateSize)
     return () => query.removeEventListener("change", updateSize)
@@ -110,9 +98,7 @@ export function Hero() {
 
       <LocationMap
         {...petaTeks}
-        className={isPetaExpanded ? "landing-map-position-expanded" : ""}
         style={petaPositionStyle}
-        onExpandedChange={setIsPetaExpanded}
       />
 
       <div className="landing-content">
@@ -125,11 +111,11 @@ export function Hero() {
             images={tiltedGridImages}
             className="h-full w-full"
             speed={4}
-            tileHeight={isSmall ? 22 : 26}
-            aspectRatio={16 / 9}
+            tileHeight={isSmall ? 32 : 26}
+            aspectRatio={isSmall ? 4 / 3 : 16 / 9}
             gap={6}
             axis={66}
-            curve={80}
+            curve={isSmall ? 60 : 80}
             fade={12}
           />
         </div>
