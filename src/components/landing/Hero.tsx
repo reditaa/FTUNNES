@@ -96,7 +96,7 @@ export function Hero() {
             tileHeight={isSmall ? 22 : 26}
             aspectRatio={16 / 9}
             gap={6}
-            axis={60}
+            axis={66}
             curve={80}
             fade={12}
           />
