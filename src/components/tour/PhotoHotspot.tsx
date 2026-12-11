@@ -15,6 +15,7 @@ interface PhotoHotspotProps {
   onClick: () => void
   isBackArrow?: boolean
   labelPlacement?: HotspotLabelPlacement
+  showLabels?: boolean
   sceneKey?: string
 }
 
@@ -23,6 +24,7 @@ export function PhotoHotspot({
   onClick,
   isBackArrow = false,
   labelPlacement = "top",
+  showLabels = true,
   sceneKey,
 }: PhotoHotspotProps) {
   const [isHovered, setIsHovered] = useState(false)
@@ -55,7 +57,8 @@ export function PhotoHotspot({
   }, [showPendingToast])
 
   const scale = isHovered ? 1.15 : 1
-  const showLabel = isHovered || (!isBackArrow && touchVisible)
+  const showLabel =
+    showLabels && (isHovered || (!isBackArrow && touchVisible))
   const mainColor = isHovered
     ? "var(--arrow-hover-color, #FFB02E)"
     : "var(--arrow-color, #FF8A00)"
@@ -89,7 +92,9 @@ export function PhotoHotspot({
         onBlur={() => setIsHovered(false)}
         className="absolute left-1/2 top-1/2 z-10 size-24 -translate-x-1/2 -translate-y-1/2 cursor-pointer"
         aria-label={isPending ? `Ke ${hotspot.label} (segera hadir)` : `Ke ${hotspot.label}`}
-        title={isPending ? `${hotspot.label} (segera hadir)` : undefined}
+        title={
+          showLabels && isPending ? `${hotspot.label} (segera hadir)` : undefined
+        }
       />
 
       {/* Orange glow pulse ring behind chevron (disabled in reduced motion) */}
@@ -174,6 +179,7 @@ export function PhotoHotspot({
         aria-hidden={!showLabel}
         className={cn(
           "pointer-events-none absolute z-20 whitespace-nowrap rounded-full border border-white/30 bg-slate-900/90 px-3.5 py-1.5 text-white shadow-xl backdrop-blur-md transition-all duration-200",
+          !showLabels && "motion-reduce:transition-none",
           placementClass[labelPlacement],
           showLabel ? "opacity-100 scale-100" : "opacity-0 scale-95"
         )}
@@ -187,9 +193,11 @@ export function PhotoHotspot({
       {/* Pending action toast (2s) */}
       {isPending && (
         <div
+          aria-hidden={!showLabels}
           aria-live="polite"
           className={cn(
             "pointer-events-none absolute z-30 -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-950/95 px-3 py-1.5 text-center text-xs font-semibold text-white shadow-xl ring-1 ring-white/20 backdrop-blur-md transition-opacity duration-200",
+            !showLabels && "motion-reduce:transition-none",
             showPendingToast ? "opacity-100" : "opacity-0"
           )}
         >

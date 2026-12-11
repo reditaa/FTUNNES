@@ -36,6 +36,7 @@ interface PhotoViewerProps {
   markers?: JalanMarker[]
   clampHotspotsMargin?: number
   showHotspots?: boolean
+  showInformation?: boolean
   enableInstructions?: boolean
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
@@ -58,6 +59,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       markers = [],
       clampHotspotsMargin,
       showHotspots = true,
+      showInformation = true,
       enableInstructions = true,
       onSceneChange,
       onEditorClick,
@@ -518,7 +520,13 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
               return (
                 <div
                   key={`${marker.label}-${index}`}
-                  className="absolute z-10"
+                  aria-hidden={!showInformation}
+                  className={cn(
+                    "absolute z-10 transition-opacity duration-200 motion-reduce:transition-none",
+                    showInformation
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0"
+                  )}
                   style={{
                     left: `${marker.x}%`,
                     top: `${marker.y}%`,
@@ -533,6 +541,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                         onSceneChange(targetTo)
                       }}
                       aria-label={`Pindah ke ${marker.label}`}
+                      disabled={!showInformation}
                       className="animate-float-slow group flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
                     >
                       <MarkerIcon className="size-3.5 shrink-0 text-sky-300 group-hover:text-white sm:size-4" aria-hidden="true" />
@@ -582,6 +591,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                       hotspot={hotspot}
                       isBackArrow={isBackArrowHotspot(hotspot)}
                       labelPlacement={getLabelPlacement(screenX, screenY, hotspot)}
+                      showLabels={showInformation}
                       sceneKey={scene.id}
                       onClick={() => onSceneChange(hotspot.to)}
                     />
@@ -626,6 +636,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                     hotspot={hotspot}
                     isBackArrow={isBackArrowHotspot(hotspot)}
                     labelPlacement={getLabelPlacement(clampedX, clampedY, hotspot)}
+                    showLabels={showInformation}
                     sceneKey={scene.id}
                     onClick={() => onSceneChange(hotspot.to)}
                   />
@@ -658,7 +669,9 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
               {ind.edge === "left" && <ChevronLeft className="size-4" aria-hidden="true" />}
               {ind.edge === "top" && <ChevronUp className="size-4" aria-hidden="true" />}
               {ind.edge === "bottom" && <ChevronDown className="size-4" aria-hidden="true" />}
-              <span className="max-w-[140px] truncate">{ind.label}</span>
+              {showInformation && (
+                <span className="max-w-[140px] truncate">{ind.label}</span>
+              )}
               {ind.edge === "right" && <ChevronRight className="size-4" aria-hidden="true" />}
             </button>
           )
@@ -675,7 +688,13 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
 
         {/* Instructions overlay */}
         {enableInstructions && showInstructions && !isEditorMode && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4">
+          <div
+            aria-hidden={!showInformation}
+            className={cn(
+              "pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 transition-opacity duration-200 motion-reduce:transition-none",
+              showInformation ? "opacity-100" : "opacity-0"
+            )}
+          >
             <div
               role="group"
               aria-label="Petunjuk penggunaan"
@@ -685,6 +704,8 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                 type="button"
                 onClick={() => setShowInstructions(false)}
                 aria-label="Tutup petunjuk"
+                tabIndex={showInformation ? undefined : -1}
+                disabled={!showInformation}
                 className="pointer-events-auto absolute right-2 top-2 flex size-7 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <X className="size-4" aria-hidden="true" />
