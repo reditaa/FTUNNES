@@ -298,7 +298,7 @@ export function Tour() {
             type="button"
             onClick={handleZoomIn}
             className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
-            aria-label="Zoom in"
+            aria-label="Perbesar"
           >
             <Plus className="size-5" />
           </button>
@@ -306,7 +306,7 @@ export function Tour() {
             type="button"
             onClick={handleZoomOut}
             className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
-            aria-label="Zoom out"
+            aria-label="Perkecil"
           >
             <Minus className="size-5" />
           </button>
@@ -314,7 +314,7 @@ export function Tour() {
             type="button"
             onClick={handleResetView}
             className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
-            aria-label="Reset view"
+            aria-label="Reset tampilan"
           >
             <RotateCcw className="size-5" />
           </button>
