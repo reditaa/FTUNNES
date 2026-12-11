@@ -12,7 +12,8 @@ import {
   TiltedGridHero,
   type TiltedGridImage,
 } from "@/components/ui/tilted-grid-hero"
-import { LocationMap } from "@/components/ui/expand-map"
+import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
+import { usePetaPopup } from "@/components/ui/use-peta-popup"
 import "./landing.css"
 
 // Ubah angka ini untuk memindahkan peta.
@@ -67,6 +68,7 @@ export function Hero() {
     window.matchMedia("(max-width: 639px), (max-height: 500px)").matches
   )
   const [savedProgress] = useState(() => getSavedJalanProgress())
+  const petaPopup = usePetaPopup()
   const resumableProgress =
     savedProgress && savedProgress.scene.id !== START_JALAN_SCENE_ID
       ? savedProgress
@@ -96,9 +98,19 @@ export function Hero() {
       <div aria-hidden="true" className="landing-hero-scrim" />
       <div aria-hidden="true" className="landing-hero-bottom-scrim" />
 
-      <LocationMap
-        {...petaTeks}
+      <TombolPeta
+        variant="landing"
+        size="landing"
+        buttonRef={petaPopup.triggerRef}
+        isExpanded={petaPopup.isOpen}
+        onClick={petaPopup.open}
         style={petaPositionStyle}
+      />
+      <PetaPopup
+        {...petaTeks}
+        isOpen={petaPopup.isOpen}
+        onClose={petaPopup.close}
+        triggerRef={petaPopup.triggerRef}
       />
 
       <div className="landing-content">
@@ -114,7 +126,7 @@ export function Hero() {
             tileHeight={isSmall ? 32 : 26}
             aspectRatio={isSmall ? 4 / 3 : 16 / 9}
             gap={6}
-            axis={66}
+            axis={72}
             curve={isSmall ? 60 : 80}
             fade={12}
           />

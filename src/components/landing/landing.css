@@ -76,7 +76,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 2svh, 24px);
+  gap: clamp(16px, 3vh, 40px);
   margin: 0 auto;
   padding: clamp(90px, 12svh, 154px) clamp(20px, 5vw, 88px)
     clamp(24px, 4svh, 56px);
@@ -103,12 +103,18 @@
 }
 
 .landing-gallery {
+  position: relative;
+  z-index: 10;
   width: 100%;
   height: clamp(250px, 47svh, 900px);
   flex: none;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .landing-actions {
+  position: relative;
+  z-index: 30;
   display: flex;
   width: min(100%, 520px);
   flex: none;
@@ -205,7 +211,7 @@
   .landing-content {
     height: 100%;
     justify-content: flex-start;
-    gap: clamp(8px, 1.5dvh, 12px);
+    gap: clamp(16px, 3vh, 40px);
     padding: clamp(88px, 12dvh, 104px) 16px
       calc(env(safe-area-inset-bottom) + 16px);
   }
@@ -253,7 +259,7 @@
     height: 100%;
     min-height: 100dvh;
     justify-content: flex-start;
-    gap: clamp(8px, 2dvh, 12px);
+    gap: clamp(16px, 3vh, 40px);
     padding: clamp(88px, 23dvh, 96px) 20px
       calc(env(safe-area-inset-bottom) + 12px);
   }

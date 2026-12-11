@@ -14,11 +14,14 @@ import {
 import { EditorMode } from "@/components/tour/EditorMode"
 import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
+import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
+import { usePetaPopup } from "@/components/ui/use-peta-popup"
 import {
   START_JALAN_SCENE_ID,
   getJalanSceneById,
 } from "@/data/jalan"
 import { saveJalanProgress } from "@/data/jalanProgress"
+import { petaTeks } from "@/data/petaTeks"
 
 interface JalanLocationState {
   jalanHistory?: string[]
@@ -40,6 +43,7 @@ export function Jalan() {
   } | null>(null)
 
   const photoRef = useRef<PhotoViewerRef>(null)
+  const petaPopup = usePetaPopup()
 
   const rawSceneParam = searchParams.get("scene")
   const matchedScene = getJalanSceneById(rawSceneParam)
@@ -264,6 +268,15 @@ export function Jalan() {
           aria-label="Kontrol tampilan foto"
           className="pointer-events-auto col-start-2 row-start-1 flex shrink-0 items-center justify-self-end gap-0 rounded-full border border-white/20 bg-slate-900/65 p-0.5 text-white shadow-lg backdrop-blur-md sm:order-3 sm:gap-1 sm:p-1"
         >
+          <TombolPeta
+            variant="jalan"
+            size="toolbar"
+            buttonRef={petaPopup.triggerRef}
+            isExpanded={petaPopup.isOpen}
+            onClick={petaPopup.open}
+            className="mx-0.5"
+          />
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-white/20" />
           <button
             type="button"
             onClick={() => photoRef.current?.zoomIn()}
@@ -354,6 +367,12 @@ export function Jalan() {
           }}
         />
       )}
+      <PetaPopup
+        {...petaTeks}
+        isOpen={petaPopup.isOpen}
+        onClose={petaPopup.close}
+        triggerRef={petaPopup.triggerRef}
+      />
     </main>
   )
 }

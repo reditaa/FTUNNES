@@ -5,6 +5,9 @@ import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
 import { PanoramaViewer, type PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
 import { scenes, type PhotoScene } from "@/data/scenes"
+import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
+import { usePetaPopup } from "@/components/ui/use-peta-popup"
+import { petaTeks } from "@/data/petaTeks"
 import { cn } from "@/lib/utils"
 
 export function Tour() {
@@ -24,6 +27,7 @@ export function Tour() {
   const panoramaRef = useRef<PanoramaViewerRef>(null)
   const photoRef = useRef<PhotoViewerRef>(null)
   const activeSceneRef = useRef<HTMLButtonElement>(null)
+  const petaPopup = usePetaPopup()
 
   const currentScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
   const isPhotoScene = currentScene.type === "photo"
@@ -282,6 +286,14 @@ export function Tour() {
       {/* Control Menu Bar */}
       <div className="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] right-3 z-20 sm:bottom-4 sm:right-4">
         <div className="pointer-events-auto flex items-center gap-1 rounded-2xl bg-white/90 p-2 shadow-lg backdrop-blur-md">
+          <TombolPeta
+            variant="tour"
+            size="toolbar"
+            buttonRef={petaPopup.triggerRef}
+            isExpanded={petaPopup.isOpen}
+            onClick={petaPopup.open}
+          />
+          <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-gray-300" />
           <button
             type="button"
             onClick={handleZoomIn}
@@ -350,6 +362,12 @@ export function Tour() {
           </div>
         </div>
       )}
+      <PetaPopup
+        {...petaTeks}
+        isOpen={petaPopup.isOpen}
+        onClose={petaPopup.close}
+        triggerRef={petaPopup.triggerRef}
+      />
     </div>
   )
 }

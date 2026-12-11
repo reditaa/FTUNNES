@@ -1,38 +1,85 @@
-.location-map-trigger {
+.location-map-control {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.location-map-control--landing {
   position: absolute;
   z-index: 60;
 }
 
 .location-map-trigger-button {
   display: grid;
+  flex: none;
+  place-items: center;
+  touch-action: manipulation;
+}
+
+.location-map-trigger-button--size-landing {
   width: 48px;
   height: 48px;
-  place-items: center;
+}
+
+.location-map-trigger-button--size-toolbar {
+  width: 40px;
+  height: 40px;
+}
+
+.location-map-trigger-button--landing {
   border: 1px solid rgb(255 255 255 / 24%);
   border-radius: 9999px;
   background: rgb(11 13 14 / 82%);
   color: #ffc107;
   box-shadow: 0 8px 24px rgb(0 0 0 / 32%);
   backdrop-filter: blur(8px);
-  touch-action: manipulation;
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
     transform 180ms ease;
 }
 
-.location-map-trigger-button svg {
+.location-map-trigger-button--landing svg {
   width: 22px;
   height: 22px;
 }
 
-.location-map-trigger-button:hover {
+.location-map-trigger-button--landing:hover {
   border-color: rgb(255 193 7 / 70%);
   background: rgb(11 13 14 / 96%);
 }
 
-.location-map-trigger-button:active {
+.location-map-trigger-button--landing:active {
   transform: scale(0.94);
+}
+
+.location-map-trigger-button--jalan {
+  border-radius: 9999px;
+  color: #fff;
+  transition: background-color 180ms ease;
+}
+
+.location-map-trigger-button--jalan:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+.location-map-trigger-button--tour {
+  border-radius: 0.75rem;
+  background: #f3f4f6;
+  color: #374151;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.location-map-trigger-button--tour:hover {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.location-map-trigger-button--tour svg {
+  width: 20px;
+  height: 20px;
 }
 
 .location-map-trigger-button:focus-visible,
@@ -43,9 +90,10 @@
 
 .location-map-tooltip {
   position: absolute;
-  top: 50%;
-  right: calc(100% + 8px);
-  transform: translate(4px, -50%);
+  z-index: 1;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translate(-50%, 4px);
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 0.375rem;
   background: rgb(11 13 14 / 92%);
@@ -61,15 +109,28 @@
     transform 140ms ease;
 }
 
-.location-map-trigger:hover .location-map-tooltip,
-.location-map-trigger:focus-within .location-map-tooltip {
-  transform: translate(0, -50%);
+.location-map-control--landing .location-map-tooltip {
+  top: calc(100% + 6px);
+  right: 0;
+  bottom: auto;
+  left: auto;
+  transform: translateY(-4px);
+}
+
+.location-map-control:hover .location-map-tooltip,
+.location-map-control:focus-within .location-map-tooltip {
+  transform: translate(-50%, 0);
   opacity: 1;
+}
+
+.location-map-control--landing:hover .location-map-tooltip,
+.location-map-control--landing:focus-within .location-map-tooltip {
+  transform: translateY(0);
 }
 
 .location-map-backdrop {
   position: fixed;
-  z-index: 100;
+  z-index: 2147483647;
   inset: 0;
   display: grid;
   overflow: auto;
@@ -143,19 +204,24 @@
 }
 
 @media (max-width: 639px) {
-  .location-map-trigger-button {
+  .location-map-trigger-button--size-landing {
     width: 44px;
     height: 44px;
   }
 
-  .location-map-trigger-button svg {
+  .location-map-trigger-button--tour {
+    width: 44px;
+    height: 44px;
+  }
+
+  .location-map-trigger-button--landing svg {
     width: 20px;
     height: 20px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .location-map-trigger-button,
+  .location-map-trigger-button--landing,
   .location-map-tooltip {
     transition: none;
   }
