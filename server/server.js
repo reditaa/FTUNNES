@@ -35,7 +35,7 @@ app.use((req, res, next) => {
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 menit
-  max: 100, // 100 request per 15 menit
+  max: 300, // 300 request per 15 menit
   message: "Terlalu banyak permintaan, coba lagi nanti.",
 });
 

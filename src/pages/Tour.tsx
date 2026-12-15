@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Maximize, Minimize, X, Plus, Minus, RotateCcw, Search } from "lucide-react"
 import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
+import { SceneNamePanel } from "@/components/tour/SceneNamePanel"
 import { PanoramaViewer, type PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
 import { scenes, type PhotoScene } from "@/data/scenes"
@@ -171,9 +172,11 @@ export function Tour() {
             <ArrowLeft className="size-5" />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-white drop-shadow-lg sm:text-2xl">
-              {currentScene.name}
-            </h1>
+            <SceneNamePanel
+              sceneId={currentScene.id}
+              defaultName={currentScene.name}
+              className="truncate text-base font-bold text-white drop-shadow-lg sm:text-2xl"
+            />
             {currentScene.description && (
               <p className="line-clamp-2 text-[11px] text-white/80 sm:line-clamp-none sm:text-xs">
                 {currentScene.description}
@@ -266,7 +269,11 @@ export function Tour() {
                       className="h-12 w-20 shrink-0 rounded-lg object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{scene.name}</span>
+                      <SceneNamePanel
+                        sceneId={scene.id}
+                        defaultName={scene.name}
+                        className="block truncate text-sm font-semibold"
+                      />
                       <span className="block truncate text-[11px] opacity-80">{scene.description}</span>
                     </div>
                   </button>

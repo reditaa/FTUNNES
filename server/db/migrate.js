@@ -18,6 +18,19 @@ async function migrate() {
       await connection.query(statement);
     }
 
+    // Cek dan tambahkan kolom nama jika belum ada
+    const [columns] = await connection.query(`
+      SHOW COLUMNS FROM scene_info LIKE 'nama'
+    `);
+
+    if (columns.length === 0) {
+      await connection.query(`
+        ALTER TABLE scene_info
+        ADD COLUMN nama VARCHAR(255) NULL AFTER scene_id
+      `);
+      console.log("✅ Kolom nama berhasil ditambahkan ke scene_info");
+    }
+
     connection.release();
     console.log("✅ Migrasi database berhasil.");
   } catch (error) {

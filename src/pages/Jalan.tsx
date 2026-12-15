@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { EditorMode } from "@/components/tour/EditorMode"
 import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
+import { SceneNamePanel } from "@/components/tour/SceneNamePanel"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
 import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
 import { usePetaPopup } from "@/components/ui/use-peta-popup"
@@ -232,9 +233,11 @@ export function Jalan() {
           }`}
         >
           <div className="min-h-0 overflow-hidden">
-            <h1 className="truncate text-base font-bold text-white drop-shadow-md sm:text-xl">
-              {currentScene.name}
-            </h1>
+            <SceneNamePanel
+              sceneId={currentScene.id}
+              defaultName={currentScene.name}
+              className="truncate text-base font-bold text-white drop-shadow-md sm:text-xl"
+            />
             <LocationInfoPanel
               sceneId={currentScene.id}
               className="mt-1 w-full max-w-none sm:max-w-[260px]"

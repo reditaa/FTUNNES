@@ -18,6 +18,11 @@ async function isiContoh() {
       );
     }
 
+    // Isi pengaturan default
+    await connection.query(
+      "INSERT INTO pengaturan (kunci, nilai) VALUES ('mulai_tur_scene_id', 'gapuraftdepan') ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)"
+    );
+
     connection.release();
     console.log("✅ Data contoh berhasil diisi.");
   } catch (error) {
