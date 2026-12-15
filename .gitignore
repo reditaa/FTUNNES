@@ -30,3 +30,4 @@ foto-blur/
 # Environment files
 .env
 .env.*
+!.env.example
