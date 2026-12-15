@@ -38,6 +38,27 @@ VITE_ADMIN_PASS_HASH=hash_sha256_dari_langkah_2
 
 5. Restart server dev.
 
+### Jika Login Gagal
+
+**Server tidak membaca .env:**
+- Pastikan file `.env` ada di root proyek.
+- Restart server dev (`npm run dev`) setelah mengubah `.env`.
+- Jika masih gagal, cek konsol browser untuk pesan error.
+
+**Hash tidak valid:**
+- Pastikan hash adalah 64 karakter heksadesimal tanpa spasi.
+- Jalankan `npm run buat-hash` lagi untuk membuat hash baru.
+- Salin hanya 64 karakter tanpa spasi.
+
+**Akun terkunci:**
+- Setelah 5 percobaan gagal, akun dikunci selama 60 detik.
+- Tunggu hingga hitung mundur selesai.
+- Atau buka kunci dengan menjalankan di konsol browser: `sessionStorage.clear()`
+
+**Crypto tidak tersedia:**
+- Pastikan membuka lewat `localhost` atau `https`.
+- Buka tidak akan bekerja lewat `http://` selain localhost.
+
 ### Keamanan
 
 Sistem login ini hanya menyembunyikan tampilan dari pengguna umum (client-side protection). Ini **bukan** keamanan sisi server yang sebenarnya. Kata sandi dan hash disimpan di `.env` lokal dan tidak pernah dikirim ke server.

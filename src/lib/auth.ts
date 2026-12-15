@@ -117,20 +117,54 @@ export function resetAttempts(): void {
   }
 }
 
+export function checkCryptoAvailable(): { available: boolean; error: string | null } {
+  if (typeof crypto === "undefined" || !crypto.subtle) {
+    return {
+      available: false,
+      error: "Buka lewat localhost atau https",
+    };
+  }
+  return { available: true, error: null };
+}
+
+export function checkEnvConfig(): { valid: boolean; error: string | null } {
+  if (import.meta.env.DEV) {
+    const adminUser = import.meta.env.VITE_ADMIN_USER;
+    const adminPassHash = import.meta.env.VITE_ADMIN_PASS_HASH;
+
+    if (!adminUser || !adminPassHash) {
+      return {
+        valid: false,
+        error: "Variabel .env belum terbaca. Mulai ulang npm run dev.",
+      };
+    }
+
+    const hashWithoutQuotes = adminPassHash.replace(/^["']|["']$/g, "");
+    if (hashWithoutQuotes.length !== 64) {
+      return {
+        valid: false,
+        error: "Format hash di .env tidak valid (harus 64 karakter hex).",
+      };
+    }
+  }
+
+  return { valid: true, error: null };
+}
+
 export async function verifyCredentials(
   username: string,
   password: string
 ): Promise<boolean> {
-  const adminUser = import.meta.env.VITE_ADMIN_USER;
-  const adminPassHash = import.meta.env.VITE_ADMIN_PASS_HASH;
+  const adminUser = import.meta.env.VITE_ADMIN_USER?.trim();
+  const adminPassHash = import.meta.env.VITE_ADMIN_PASS_HASH?.trim()?.replace(/^["']|["']$/g, "");
 
   if (!adminUser || !adminPassHash) {
     console.error("Kredensial admin tidak dikonfigurasi di .env");
     return false;
   }
 
-  // Bandingkan nama pengguna
-  if (username !== adminUser) {
+  // Bandingkan nama pengguna (di-trim)
+  if (username.trim() !== adminUser) {
     return false;
   }
 

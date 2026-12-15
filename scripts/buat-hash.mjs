@@ -26,6 +26,7 @@ rl.question("Masukkan kata sandi untuk di-hash: ", (password) => {
   console.log(`   VITE_ADMIN_PASS_HASH=${hash}`);
   console.log("3. Simpan file .env");
   console.log("4. Restart server dev (jika sedang berjalan)");
+  console.log("\nCatatan: Salin hanya 64 karakter tanpa spasi.");
 
   rl.close();
 });
