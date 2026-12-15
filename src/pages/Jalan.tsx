@@ -22,6 +22,7 @@ import {
 } from "@/data/jalan"
 import { saveJalanProgress } from "@/data/jalanProgress"
 import { petaTeks } from "@/data/petaTeks"
+import { recordVisit } from "@/lib/auth"
 
 interface JalanLocationState {
   jalanHistory?: string[]
@@ -78,6 +79,11 @@ export function Jalan() {
   useEffect(() => {
     saveJalanProgress(currentScene.id, journeyStep, historyStack)
   }, [currentScene.id, journeyStep, historyStack])
+
+  // Catat kunjungan saat scene berubah
+  useEffect(() => {
+    recordVisit(currentScene.id, "jalan")
+  }, [currentScene.id])
 
   // Preload target photos for hotspots and building markers
   useEffect(() => {

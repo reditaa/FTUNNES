@@ -12,12 +12,6 @@ const updateSceneSchema = z.object({
   fungsi_utama: z.string().max(255).optional(),
 });
 
-// Validasi kunjungan
-const kunjunganSchema = z.object({
-  scene_id: z.string().min(1).max(100),
-  mode: z.enum(["jalan", "tour"]),
-});
-
 // Middleware autentikasi admin
 const authMiddleware = (req, res, next) => {
   try {

@@ -9,6 +9,7 @@ import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
 import { usePetaPopup } from "@/components/ui/use-peta-popup"
 import { petaTeks } from "@/data/petaTeks"
 import { cn } from "@/lib/utils"
+import { recordVisit } from "@/lib/auth"
 
 export function Tour() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -55,6 +56,11 @@ export function Tour() {
     setSearchParams({ scene: sceneId })
     setEditorClickedPoint(null)
   }
+
+  // Catat kunjungan saat scene berubah
+  useEffect(() => {
+    recordVisit(currentSceneId, "tour")
+  }, [currentSceneId])
 
   const handleEditorClick = (x: number, y: number) => {
     setEditorClickedPoint({ x, y })

@@ -53,7 +53,7 @@ app.use("/api/scene-info", limiter, sceneRoutes);
 app.use("/api/kunjungan", limiter, kunjunganRoutes);
 
 // Error handler
-app.use((err, req, res, next) => {
+app.use((err, req, res) => {
   console.error("Error server:", err);
   res.status(500).json({ error: "Terjadi kesalahan server" });
 });

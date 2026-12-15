@@ -9,7 +9,6 @@ import {
   getLockInfo,
   sleep,
   ATTEMPT_DELAY_MS,
-  logout,
 } from "@/lib/auth";
 import { useNavigate } from "react-router-dom";
 
@@ -115,8 +114,6 @@ export function AdminLogin() {
         lockSeconds={lockSeconds}
         showPassword={showPassword}
         onTogglePassword={togglePassword}
-        cryptoError={null}
-        envError={null}
       />
     </>
   );

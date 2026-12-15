@@ -1,4 +1,3 @@
-import fs from "fs";
 import path from "path";
 import { exec } from "child_process";
 import pool from "./config.js";
@@ -12,7 +11,7 @@ async function cadangkan() {
     const config = pool.pool.config;
     const command = `mysqldump -h ${config.host} -P ${config.port} -u ${config.user} -p${config.password} ${config.database} > "${filepath}"`;
 
-    exec(command, (error, stdout, stderr) => {
+    exec(command, (error) => {
       if (error) {
         console.error("❌ Gagal membuat cadangan:", error.message);
         process.exit(1);

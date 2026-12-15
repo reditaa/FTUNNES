@@ -169,3 +169,17 @@ export async function logout(): Promise<void> {
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export async function recordVisit(sceneId: string, mode: "jalan" | "tour"): Promise<void> {
+  try {
+    await fetch("/api/kunjungan", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ scene_id: sceneId, mode }),
+    });
+  } catch {
+    // Gagal diam-diam, tidak mengganggu user experience
+  }
+}

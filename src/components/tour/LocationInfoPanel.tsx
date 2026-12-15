@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { getLocationFunction } from "@/data/locationFunctions"
 import { cn } from "@/lib/utils"
 
@@ -10,8 +11,34 @@ export function LocationInfoPanel({
   sceneId,
   className,
 }: LocationInfoPanelProps) {
-  const purpose = getLocationFunction(sceneId)
-  if (!purpose) return null
+  const [purpose, setPurpose] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchSceneInfo = async () => {
+      try {
+        const response = await fetch(`/api/scene-info/${sceneId}`)
+        if (response.ok) {
+          const data = await response.json()
+          if (data.fungsi_utama) {
+            setPurpose(data.fungsi_utama)
+            setIsLoading(false)
+            return
+          }
+        }
+      } catch {
+        // Gagal diam-diam, gunakan fallback
+      }
+      // Fallback ke data lokal
+      const localPurpose = getLocationFunction(sceneId)
+      setPurpose(localPurpose || null)
+      setIsLoading(false)
+    }
+
+    fetchSceneInfo()
+  }, [sceneId])
+
+  if (isLoading || !purpose) return null
 
   return (
     <div

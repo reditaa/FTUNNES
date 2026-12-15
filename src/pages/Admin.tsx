@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, ExternalLink, Search, AlertCircle, Copy, Check } from "lucide-react";
+import { LogOut, ExternalLink, Search, AlertCircle, Copy, Check, Save, X } from "lucide-react";
 import { scenes } from "@/data/scenes";
 import { getSession, clearSession, logout } from "@/lib/auth";
 import { petaTeks } from "@/data/petaTeks";
@@ -14,6 +14,14 @@ export function Admin() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusType | "semua">("semua");
   const [copySuccess, setCopySuccess] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
+  const [deskripsi, setDeskripsi] = useState("");
+  const [fungsiUtama, setFungsiUtama] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [statsData, setStatsData] = useState<{ sceneStats: any[]; dailyStats: any[] } | null>(null);
 
   // Cek sesi saat mount
   useEffect(() => {
@@ -27,6 +35,89 @@ export function Admin() {
     await logout();
     clearSession();
     navigate("/admin/login");
+  };
+
+  const handleEditScene = async (sceneId: string) => {
+    setSelectedSceneId(sceneId);
+    setEditMode(true);
+    setSaveSuccess(false);
+
+    // Ambil data scene info dari API
+    try {
+      const response = await fetch(`/api/scene-info/${sceneId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setDeskripsi(data.deskripsi || "");
+        setFungsiUtama(data.fungsi_utama || "");
+      } else {
+        // Jika belum ada data, gunakan string kosong
+        setDeskripsi("");
+        setFungsiUtama("");
+      }
+    } catch (error) {
+      console.error("Gagal mengambil scene info:", error);
+      setDeskripsi("");
+      setFungsiUtama("");
+    }
+  };
+
+  const handleSaveSceneInfo = async () => {
+    if (!selectedSceneId) return;
+
+    setIsSaving(true);
+    try {
+      const response = await fetch(`/api/admin/scene-info/${selectedSceneId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          deskripsi: deskripsi || null,
+          fungsi_utama: fungsiUtama || null,
+        }),
+      });
+
+      if (response.ok) {
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 2000);
+      } else {
+        alert("Gagal menyimpan data");
+      }
+    } catch (error) {
+      console.error("Gagal menyimpan scene info:", error);
+      alert("Gagal menyimpan data");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCloseEdit = () => {
+    setEditMode(false);
+    setSelectedSceneId(null);
+    setDeskripsi("");
+    setFungsiUtama("");
+    setSaveSuccess(false);
+  };
+
+  const handleShowStats = async () => {
+    setShowStats(true);
+    try {
+      const response = await fetch("/api/admin/statistik", {
+        credentials: "include",
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setStatsData(data);
+      }
+    } catch (error) {
+      console.error("Gagal mengambil statistik:", error);
+    }
+  };
+
+  const handleCloseStats = () => {
+    setShowStats(false);
+    setStatsData(null);
   };
 
   // Hitung statistik dari data
@@ -204,7 +295,16 @@ export function Admin() {
 
           {/* Tabel Scene */}
           <div className="bg-white/10 border border-white/20 rounded-xl p-6">
-            <h2 className="text-xl font-bold mb-4">Daftar Scene</h2>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+              <h2 className="text-xl font-bold">Daftar Scene</h2>
+              <button
+                onClick={handleShowStats}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium"
+              >
+                <Search size={16} />
+                <span>Statistik Kunjungan</span>
+              </button>
+            </div>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
               <div className="relative flex-1 max-w-md">
                 <Search
@@ -293,6 +393,12 @@ export function Admin() {
                         </td>
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center gap-2">
+                            <button
+                              onClick={() => handleEditScene(scene.id)}
+                              className="text-[#FFC107] hover:underline text-xs"
+                            >
+                              Edit Deskripsi
+                            </button>
                             <Link
                               to={`/jalan?scene=${scene.id}`}
                               target="_blank"
@@ -377,6 +483,175 @@ export function Admin() {
             </div>
           </div>
         </main>
+
+        {/* Modal Edit Deskripsi Scene */}
+        {editMode && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="bg-[#0b1f3f] border border-white/20 rounded-xl p-6 w-full max-w-lg">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold">Edit Deskripsi Scene</h3>
+                <button
+                  onClick={handleCloseEdit}
+                  className="text-white/60 hover:text-white transition"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Scene ID</label>
+                  <input
+                    type="text"
+                    value={selectedSceneId || ""}
+                    disabled
+                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white/60"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Deskripsi</label>
+                  <textarea
+                    value={deskripsi}
+                    onChange={(e) => setDeskripsi(e.target.value)}
+                    placeholder="Deskripsi scene..."
+                    rows={4}
+                    maxLength={1000}
+                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder:text-white/40 focus:outline-none focus:border-[#FFC107]"
+                  />
+                  <p className="text-xs text-white/60 mt-1">{deskripsi.length}/1000</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Fungsi Utama</label>
+                  <input
+                    type="text"
+                    value={fungsiUtama}
+                    onChange={(e) => setFungsiUtama(e.target.value)}
+                    placeholder="Fungsi utama gedung..."
+                    maxLength={255}
+                    className="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-2 text-white placeholder:text-white/40 focus:outline-none focus:border-[#FFC107]"
+                  />
+                  <p className="text-xs text-white/60 mt-1">{fungsiUtama.length}/255</p>
+                </div>
+                <div className="flex items-center justify-end gap-3">
+                  <button
+                    onClick={handleCloseEdit}
+                    className="px-4 py-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition text-sm"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    onClick={handleSaveSceneInfo}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium disabled:opacity-50"
+                  >
+                    {isSaving ? (
+                      <>
+                        <span>Menyimpan...</span>
+                      </>
+                    ) : saveSuccess ? (
+                      <>
+                        <Check size={16} />
+                        <span>Tersimpan!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save size={16} />
+                        <span>Simpan</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Statistik Kunjungan */}
+        {showStats && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="bg-[#0b1f3f] border border-white/20 rounded-xl p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-bold">Statistik Kunjungan</h3>
+                <button
+                  onClick={handleCloseStats}
+                  className="text-white/60 hover:text-white transition"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+              {statsData ? (
+                <div className="space-y-6">
+                  <div>
+                    <h4 className="text-lg font-semibold mb-3">Kunjungan per Scene</h4>
+                    <div className="bg-black/30 rounded-lg p-4">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-white/20">
+                            <th className="text-left py-2 text-white/60">Scene</th>
+                            <th className="text-left py-2 text-white/60">Mode</th>
+                            <th className="text-right py-2 text-white/60">Jumlah</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {statsData.sceneStats.length === 0 ? (
+                            <tr>
+                              <td colSpan={3} className="py-4 text-center text-white/60">
+                                Belum ada data kunjungan
+                              </td>
+                            </tr>
+                          ) : (
+                            statsData.sceneStats.map((stat: any, index: number) => (
+                              <tr key={index} className="border-b border-white/10">
+                                <td className="py-2">{stat.scene_id}</td>
+                                <td className="py-2">{stat.mode}</td>
+                                <td className="py-2 text-right">{stat.jumlah}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-lg font-semibold mb-3">Kunjungan 7 Hari Terakhir</h4>
+                    <div className="bg-black/30 rounded-lg p-4">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-white/20">
+                            <th className="text-left py-2 text-white/60">Tanggal</th>
+                            <th className="text-left py-2 text-white/60">Mode</th>
+                            <th className="text-right py-2 text-white/60">Jumlah</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {statsData.dailyStats.length === 0 ? (
+                            <tr>
+                              <td colSpan={3} className="py-4 text-center text-white/60">
+                                Belum ada data kunjungan
+                              </td>
+                            </tr>
+                          ) : (
+                            statsData.dailyStats.map((stat: any, index: number) => (
+                              <tr key={index} className="border-b border-white/10">
+                                <td className="py-2">{stat.tanggal}</td>
+                                <td className="py-2">{stat.mode}</td>
+                                <td className="py-2 text-right">{stat.jumlah}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#FFC107]"></div>
+                  <p className="mt-2 text-white/60">Memuat data...</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
