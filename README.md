@@ -2,78 +2,138 @@
 
 Aplikasi tur virtual 3D untuk Fakultas Teknik Universitas Negeri Semarang.
 
+## Menjalankan Lokal
+
+### Prasyarat
+
+- Node.js (v18 atau lebih baru)
+- MySQL (v8 atau lebih baru)
+
+### Setup Database
+
+1. Buat database MySQL bernama `ft-unnes`.
+2. Buat folder `server` dan copy file `.env.example` ke `.env`:
+   ```bash
+   cd server
+   cp .env.example .env
+   ```
+3. Isi `server/.env` dengan kredensial database Anda:
+   ```env
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_USER=root
+   DB_PASSWORD=kata_sandi_anda
+   DB_NAME=ft-unnes
+   JWT_SECRET=teks_acak_panjang_minimal_32_karakter
+   CORS_ORIGIN=http://localhost:5173
+   ```
+4. Install dependencies server:
+   ```bash
+   cd server
+   npm install
+   ```
+5. Tes koneksi database:
+   ```bash
+   npm run db:tes
+   ```
+6. Migrasi database (buat tabel):
+   ```bash
+   npm run db:migrate
+   ```
+7. Buat admin:
+   ```bash
+   npm run db:buat-admin
+   ```
+8. Isi data contoh:
+   ```bash
+   npm run db:isi-contoh
+   ```
+
+### Setup Frontend
+
+1. Install dependencies frontend:
+   ```bash
+   cd ..
+   npm install
+   ```
+
+### Menjalankan
+
+Jalankan frontend dan server bersamaan:
+```bash
+npm run dev:all
+```
+
+Atau jalankan secara terpisah:
+```bash
+# Terminal 1: Frontend
+npm run dev
+
+# Terminal 2: Server
+cd server
+npm start
+```
+
+Aplikasi akan tersedia di `http://localhost:5173`. Halaman admin tersedia di `/admin/login` dan dashboard di `/admin`.
+
 ## Pengembangan
 
 ```bash
-npm install
 npm run dev
-```
-
-## Build
-
-```bash
 npm run build
+npm run lint
 ```
 
-## Admin Login
+## Database
 
-Halaman admin tersedia di `/admin/login` dan dashboard di `/admin`. Halaman ini tidak memiliki tautan publik dan hanya dapat diakses dengan mengetik URL langsung.
+Skrip database tersedia di folder `server/`:
 
-### Setup
+- `npm run db:migrate` - Buat tabel bila belum ada
+- `npm run db:buat-admin` - Buat admin baru
+- `npm run db:tes` - Tes koneksi database
+- `npm run db:isi-contoh` - Isi data contoh
+- `npm run db:cadangan` - Ekspor database ke `cadangan/<tanggal>.sql`
 
-1. Buat file `.env` di root proyek (file ini sudah ada di `.gitignore`).
-2. Jalankan skrip untuk membuat hash kata sandi:
+## API Endpoint
 
-```bash
-npm run buat-hash
-```
+### Admin (memerlukan login)
+- `POST /api/admin/login` - Login admin
+- `POST /api/admin/logout` - Logout admin
+- `GET /api/admin/saya` - Cek sesi admin
+- `PUT /api/admin/scene-info/:id` - Update deskripsi scene
+- `GET /api/admin/statistik` - Statistik kunjungan
 
-3. Masukkan kata sandi yang diinginkan, lalu salin hash yang dihasilkan.
-4. Isi file `.env` dengan:
-
-```env
-VITE_ADMIN_USER=nama_pengguna_anda
-VITE_ADMIN_PASS_HASH=hash_sha256_dari_langkah_2
-```
-
-5. Restart server dev.
-
-### Jika Login Gagal
-
-**Server tidak membaca .env:**
-- Pastikan file `.env` ada di root proyek.
-- Restart server dev (`npm run dev`) setelah mengubah `.env`.
-- Jika masih gagal, cek konsol browser untuk pesan error.
-
-**Hash tidak valid:**
-- Pastikan hash adalah 64 karakter heksadesimal tanpa spasi.
-- Jalankan `npm run buat-hash` lagi untuk membuat hash baru.
-- Salin hanya 64 karakter tanpa spasi.
-
-**Akun terkunci:**
-- Setelah 5 percobaan gagal, akun dikunci selama 60 detik.
-- Tunggu hingga hitung mundur selesai.
-- Atau buka kunci dengan menjalankan di konsol browser: `sessionStorage.clear()`
-
-**Crypto tidak tersedia:**
-- Pastikan membuka lewat `localhost` atau `https`.
-- Buka tidak akan bekerja lewat `http://` selain localhost.
-
-### Keamanan
-
-Sistem login ini hanya menyembunyikan tampilan dari pengguna umum (client-side protection). Ini **bukan** keamanan sisi server yang sebenarnya. Kata sandi dan hash disimpan di `.env` lokal dan tidak pernah dikirim ke server.
-
-Bila dashboard admin nanti memiliki fitur yang menyimpan data (seperti CRUD ke database), disarankan untuk mengimplementasikan sistem autentikasi sisi server dengan token JWT atau session server-side.
-
-### Fitur Dashboard
-
-- Statistik: jumlah scene, panah rute, panah pending, scene tanpa panah keluar, scene tanpa deskripsi
-- Tabel scene dengan pencarian dan filter status
-- Hasil pemeriksaan validasi scene
-- Teks peta (hanya baca)
-- Tautan untuk membuka scene di Tur Jalan dan Jelajah
+### Publik
+- `GET /api/scene-info` - Ambil semua info scene
+- `GET /api/scene-info/:id` - Ambil info scene tertentu
+- `POST /api/kunjungan` - Catat kunjungan
 
 ## Skrip Lainnya
 
 - `npm run import-photos` - Import foto dari folder `foto-asli`
 - `npm run generate:landing-hero` - Generate gambar hero untuk landing page
+
+## Persiapan Deploy
+
+Sebelum deploy ke produksi, pastikan:
+
+- [ ] User database khusus (bukan root) dengan hak terbatas
+- [ ] Kata sandi database kuat
+- [ ] JWT_SECRET baru (minimal 32 karakter acak)
+- [ ] MySQL yang bisa dijangkau internet (atau hosting backend)
+- [ ] Hosting backend (Node.js) yang terpisah dari frontend
+- [ ] CORS_ORIGIN diganti ke domain asli frontend
+- [ ] HTTPS aktif (NODE_ENV=production di server)
+- [ ] Kata sandi admin diganti lewat `npm run db:buat-admin`
+- [ ] Firewall mengizinkan akses ke port database
+- [ ] Backup rutin database diaktifkan
+
+## Keamanan
+
+Sistem login menggunakan JWT token di cookie httpOnly. Ini memberikan perlindungan sisi server yang lebih baik daripada hanya client-side.
+
+Bila dashboard admin memiliki fitur yang menyimpan data (seperti CRUD ke database), pastikan:
+- Semua query menggunakan parameter (?), bukan penyambungan string SQL
+- Validasi input sebelum diproses
+- Rate limiting aktif untuk endpoint sensitif
+- HTTPS aktif di produksi

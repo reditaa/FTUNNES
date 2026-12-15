@@ -31,3 +31,8 @@ foto-blur/
 .env
 .env.*
 !.env.example
+
+# Server
+server/.env
+server/cadangan/
+server/node_modules

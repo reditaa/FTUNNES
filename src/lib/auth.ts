@@ -117,81 +117,53 @@ export function resetAttempts(): void {
   }
 }
 
-export function checkCryptoAvailable(): { available: boolean; error: string | null } {
-  if (typeof crypto === "undefined" || !crypto.subtle) {
-    return {
-      available: false,
-      error: "Buka lewat localhost atau https",
-    };
-  }
-  return { available: true, error: null };
-}
-
-export function checkEnvConfig(): { valid: boolean; error: string | null } {
-  if (import.meta.env.DEV) {
-    const adminUser = import.meta.env.VITE_ADMIN_USER;
-    const adminPassHash = import.meta.env.VITE_ADMIN_PASS_HASH;
-
-    if (!adminUser || !adminPassHash) {
-      return {
-        valid: false,
-        error: "Variabel .env belum terbaca. Mulai ulang npm run dev.",
-      };
-    }
-
-    const hashWithoutQuotes = adminPassHash.replace(/^["']|["']$/g, "");
-    if (hashWithoutQuotes.length !== 64) {
-      return {
-        valid: false,
-        error: "Format hash di .env tidak valid (harus 64 karakter hex).",
-      };
-    }
-  }
-
-  return { valid: true, error: null };
-}
-
 export async function verifyCredentials(
   username: string,
   password: string
 ): Promise<boolean> {
-  const adminUser = import.meta.env.VITE_ADMIN_USER?.trim();
-  const adminPassHash = import.meta.env.VITE_ADMIN_PASS_HASH?.trim()?.replace(/^["']|["']$/g, "");
+  try {
+    const response = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ username, password }),
+    });
 
-  if (!adminUser || !adminPassHash) {
-    console.error("Kredensial admin tidak dikonfigurasi di .env");
-    return false;
-  }
-
-  // Bandingkan nama pengguna (di-trim)
-  if (username.trim() !== adminUser) {
-    return false;
-  }
-
-  // Hash kata sandi input dan bandingkan dengan hash di .env
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  // Perbandingan waktu-konstan untuk mencegah timing attacks
-  const expectedHash = adminPassHash.toLowerCase();
-  const inputHash = hashHex.toLowerCase();
-
-  if (inputHash.length !== expectedHash.length) return false;
-
-  let match = true;
-  for (let i = 0; i < inputHash.length; i++) {
-    if (inputHash[i] !== expectedHash[i]) {
-      match = false;
-      break;
+    if (response.ok) {
+      return true;
     }
-  }
 
-  return match;
+    return false;
+  } catch (error) {
+    console.error("Error login API:", error);
+    return false;
+  }
+}
+
+export async function checkSession(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/admin/saya", {
+      credentials: "include",
+    });
+
+    return response.ok;
+  } catch (error) {
+    console.error("Error cek sesi API:", error);
+    return false;
+  }
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await fetch("/api/admin/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  } catch (error) {
+    console.error("Error logout API:", error);
+  }
 }
 
 export function sleep(ms: number): Promise<void> {

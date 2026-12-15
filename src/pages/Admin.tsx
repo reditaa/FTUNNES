@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LogOut, ExternalLink, Search, AlertCircle, Copy, Check } from "lucide-react";
 import { scenes } from "@/data/scenes";
-import { getSession, clearSession } from "@/lib/auth";
+import { getSession, clearSession, logout } from "@/lib/auth";
 import { petaTeks } from "@/data/petaTeks";
 import { cn } from "@/lib/utils";
 import type { PhotoHotspot } from "@/data/scenes";
@@ -23,7 +23,8 @@ export function Admin() {
     }
   }, [navigate]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await logout();
     clearSession();
     navigate("/admin/login");
   };

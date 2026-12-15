@@ -4,7 +4,7 @@ import { Landing } from "@/pages/Landing"
 import { Tour } from "@/pages/Tour"
 import { AdminLogin } from "@/pages/AdminLogin"
 import { Admin } from "@/pages/Admin"
-import { getSession } from "@/lib/auth"
+import { checkSession } from "@/lib/auth"
 import { useEffect, useState } from "react"
 
 // Pelindung rute untuk halaman admin
@@ -12,7 +12,11 @@ function RuteAdmin({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<boolean | null>(null)
 
   useEffect(() => {
-    setSession(getSession() !== null)
+    const verifySession = async () => {
+      const isValid = await checkSession()
+      setSession(isValid)
+    }
+    verifySession()
   }, [])
 
   if (session === null) {

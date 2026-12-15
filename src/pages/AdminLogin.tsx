@@ -9,8 +9,7 @@ import {
   getLockInfo,
   sleep,
   ATTEMPT_DELAY_MS,
-  checkCryptoAvailable,
-  checkEnvConfig,
+  logout,
 } from "@/lib/auth";
 import { useNavigate } from "react-router-dom";
 
@@ -23,30 +22,17 @@ export function AdminLogin() {
   const [error, setError] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
-  const [cryptoError, setCryptoError] = useState<string | null>(null);
-  const [envError, setEnvError] = useState<string | null>(null);
 
   // Cek sesi saat mount - jika sudah masuk, arahkan ke dashboard
   useEffect(() => {
-    const session = getSession();
-    if (session) {
-      navigate("/admin", { replace: true });
-    }
+    const checkSession = async () => {
+      const session = getSession();
+      if (session) {
+        navigate("/admin", { replace: true });
+      }
+    };
+    checkSession();
   }, [navigate]);
-
-  // Cek ketersediaan crypto dan konfigurasi .env
-  useEffect(() => {
-    const cryptoCheck = checkCryptoAvailable();
-    if (!cryptoCheck.available) {
-      setCryptoError(cryptoCheck.error);
-      return;
-    }
-
-    const envCheck = checkEnvConfig();
-    if (!envCheck.valid) {
-      setEnvError(envCheck.error);
-    }
-  }, []);
 
   // Cek status kunci setiap detik
   useEffect(() => {
@@ -129,8 +115,8 @@ export function AdminLogin() {
         lockSeconds={lockSeconds}
         showPassword={showPassword}
         onTogglePassword={togglePassword}
-        cryptoError={cryptoError}
-        envError={envError}
+        cryptoError={null}
+        envError={null}
       />
     </>
   );

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "import-photos": "node scripts/import-photos.mjs",
     "generate:landing-hero": "node scripts/generate-landing-hero-images.mjs",
-    "buat-hash": "node scripts/buat-hash.mjs"
+    "server": "cd server && npm start",
+    "dev:all": "concurrently \"npm run dev\" \"npm run server\""
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -32,6 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^9.1.2",
     "oxlint": "^1.94.0",
     "sharp": "^0.35.6",
     "typescript": "~7.0.2",

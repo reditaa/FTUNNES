@@ -89,8 +89,6 @@ interface AdminLoginFormProps {
   lockSeconds: number;
   showPassword: boolean;
   onTogglePassword: () => void;
-  cryptoError: string | null;
-  envError: string | null;
 }
 
 export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
@@ -105,8 +103,6 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
   lockSeconds,
   showPassword,
   onTogglePassword,
-  cryptoError,
-  envError,
 }) => {
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center p-4">
@@ -163,18 +159,6 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
               ariaLabel="Kata sandi"
               autoComplete="current-password"
             />
-
-            {cryptoError && (
-              <div className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-2">
-                {cryptoError}
-              </div>
-            )}
-
-            {envError && (
-              <div className="text-yellow-400 text-sm bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-4 py-2">
-                {envError}
-              </div>
-            )}
 
             {!isLocked && error && (
               <div className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-2">
