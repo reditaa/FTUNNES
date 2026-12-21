@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
+import path from "path";
 import authRoutes from "./routes/auth.js";
 import sceneRoutes from "./routes/scene.js";
 import kunjunganRoutes from "./routes/kunjungan.js";
@@ -16,8 +17,13 @@ const PORT = process.env.PORT || 3001;
 app.use(helmet());
 
 // Body parser dengan batas ukuran
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ limit: "1mb", extended: true }));
 app.use(cookieParser());
+
+// Static files untuk uploaded photos
+const uploadsDir = path.join(process.cwd(), "../public/uploaded-photos");
+app.use("/uploaded-photos", express.static(uploadsDir));
 
 // CORS
 const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";

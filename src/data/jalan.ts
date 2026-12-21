@@ -188,8 +188,18 @@ export const jalanScenes: JalanScene[] = [
         y: 82,
         rotate: 180,
       },
+      {
+        to: "masjid-arahdekanat",
+        label: "Menuju Masjid & Arah Dekanat",
+        x: 47,
+        y: 52,
+        rotate: 0,
+      },
     ],
-    markers: [{ to: "gde1", label: "Gedung E1", x: 40, y: 50 }],
+    markers: [
+      { to: "gde1", label: "Gedung E1", x: 40, y: 50 },
+      { to: "masjid-arahdekanat", label: "Menuju Dekanat", x: 47, y: 42 },
+    ],
   }),
 
   // F. Gd_E1
@@ -224,6 +234,13 @@ export const jalanScenes: JalanScene[] = [
         x: 30,
         y: 82,
         rotate: 200,
+      },
+      {
+        to: "arahmasukmobil-keluarmotor",
+        label: "Kembali ke Jalur Masuk Mobil / Keluar Motor",
+        x: 50,
+        y: 82,
+        rotate: 180,
       },
     ],
     markers: [

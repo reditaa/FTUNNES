@@ -65,6 +65,7 @@ const AnimatedFormField: React.FC<FormFieldProps> = ({
             height: "48px",
             WebkitTextFillColor: "#fff",
             caretColor: "#fff",
+            color: "#fff",
           }}
         />
 
@@ -84,6 +85,19 @@ const AnimatedFormField: React.FC<FormFieldProps> = ({
           border-color: #FFC107;
           box-shadow: 0 0 0 2px #FFC107;
           background-color: rgba(6,30,45,0.55);
+        }
+        input {
+          color: #fff !important;
+        }
+        input:focus {
+          color: #fff !important;
+        }
+        input:active {
+          color: #fff !important;
+        }
+        input::selection {
+          background: rgba(255, 193, 7, 0.3);
+          color: #fff !important;
         }
         input:-webkit-autofill,
         input:-webkit-autofill:hover,
@@ -222,13 +236,13 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
             />
 
             {!isLocked && error && (
-              <div className="text-red-400 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-2">
+              <div className="text-orange-400 text-sm bg-black/60 border border-orange-400/50 rounded-lg px-4 py-2 font-bold" style={{ textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>
                 {error}
               </div>
             )}
 
             {isLocked && (
-              <div className="text-yellow-400 text-sm bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-4 py-2 text-center">
+              <div className="text-yellow-300 text-sm bg-black/60 border border-yellow-400/50 rounded-lg px-4 py-2 text-center font-medium" style={{ textShadow: "0 2px 8px rgba(0,0,0,0.8)" }}>
                 Terlalu banyak percobaan. Coba lagi dalam {lockSeconds} detik.
               </div>
             )}

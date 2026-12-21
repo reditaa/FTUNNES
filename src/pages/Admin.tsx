@@ -1,32 +1,164 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, ExternalLink, Search, AlertCircle, Save, X, Menu, X as CloseIcon, LayoutDashboard, MapPin, BarChart3, Check } from "lucide-react";
+import { LogOut, ExternalLink, Search, AlertCircle, Save, X, Menu, X as CloseIcon, LayoutDashboard, MapPin, BarChart3, Check, ChevronDown, Upload, RotateCcw } from "lucide-react";
 import { scenes } from "@/data/scenes";
 import { getSession, clearSession, logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { PhotoHotspot } from "@/data/scenes";
-import { jalanScenes } from "@/data/jalan";
+import { jalanScenes, type JalanScene } from "@/data/jalan";
+import { getLocationFunction } from "@/data/locationFunctions";
 
-type StatusType = "lengkap" | "pending" | "tanpa-panah";
+type StatusType = "lengkap" | "belum-fungsi-utama" | "tanpa-panah";
 type MenuTab = "ringkasan" | "lokasi" | "statistik";
+type LokasiTab = "mulai-tur" | "jelajah-scene";
+
+// Custom Dropdown Component
+interface CustomDropdownProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; thumbnail?: string }[];
+  placeholder?: string;
+  searchable?: boolean;
+  maxHeight?: string;
+}
+
+function CustomDropdown({ value, onChange, options, placeholder = "Pilih...", searchable = false, maxHeight = "300px" }: CustomDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+        setSearchTerm("");
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const selectedOption = options.find((opt) => opt.value === value);
+  const filteredOptions = searchable
+    ? options.filter((opt) =>
+        opt.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        opt.value.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : options;
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      setSearchTerm("");
+    } else if (e.key === "Enter" && isOpen) {
+      e.preventDefault();
+    }
+  };
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={handleKeyDown}
+        className="w-full flex items-center justify-between border border-gray-300 rounded-lg px-4 py-2 text-gray-900 bg-white focus:outline-none focus:border-[#FFC107] focus:ring-2 focus:ring-[#FFC107]/20 transition"
+      >
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          {selectedOption?.thumbnail && (
+            <img src={selectedOption.thumbnail} alt="" className="w-8 h-6 object-cover rounded" />
+          )}
+          <span className="truncate">{selectedOption?.label || placeholder}</span>
+        </div>
+        <ChevronDown size={16} className={cn("transition-transform", isOpen ? "rotate-180" : "")} />
+      </button>
+
+      {isOpen && (
+        <div
+          className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden"
+          style={{ maxHeight }}
+        >
+          {searchable && (
+            <div className="p-2 border-b border-gray-200">
+              <input
+                type="text"
+                placeholder="Cari..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-[#FFC107]"
+                autoFocus
+              />
+            </div>
+          )}
+          <div className="overflow-y-auto" style={{ maxHeight: searchable ? "calc(" + maxHeight + " - 48px)" : maxHeight }}>
+            {filteredOptions.length === 0 ? (
+              <div className="px-4 py-3 text-sm text-gray-500">Tidak ada hasil</div>
+            ) : (
+              filteredOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setIsOpen(false);
+                    setSearchTerm("");
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-4 py-2 text-left hover:bg-gray-50 transition",
+                    value === option.value ? "bg-yellow-50 text-[#0b1f3f] font-medium" : "text-gray-900"
+                  )}
+                >
+                  {option.thumbnail && (
+                    <img src={option.thumbnail} alt="" className="w-8 h-6 object-cover rounded" />
+                  )}
+                  <span className="truncate">{option.label}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Admin() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<MenuTab>("ringkasan");
+  const [lokasiTab, setLokasiTab] = useState<LokasiTab>("mulai-tur");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusType | "semua">("semua");
+  const [groupFilter, setGroupFilter] = useState<string>("semua");
   const [editMode, setEditMode] = useState(false);
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [nama, setNama] = useState("");
-  const [deskripsi, setDeskripsi] = useState("");
   const [fungsiUtama, setFungsiUtama] = useState("");
+  const [hotspotLabels, setHotspotLabels] = useState<Record<string, string>>({});
+  const [markerLabels, setMarkerLabels] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [statsData, setStatsData] = useState<{ sceneStats: any[]; dailyStats: any[] } | null>(null);
+  const [statsData, _setStatsData] = useState<{ sceneStats: any[]; dailyStats: any[] } | null>(null);
   const [sceneInfoData, setSceneInfoData] = useState<Record<string, any>>({});
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mulaiTurSceneId, setMulaiTurSceneId] = useState("gapuraftdepan");
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
+  const [unsavedChanges, setUnsavedChanges] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Dapatkan scenes berdasarkan tab lokasi
+  const getModeScenes = () => {
+    if (lokasiTab === "mulai-tur") {
+      return jalanScenes;
+    }
+    return scenes;
+  };
+
+  const modeScenes = getModeScenes();
+  const currentTourMode = lokasiTab === "mulai-tur" ? "jalan" : "tour";
 
   // Cek sesi saat mount
   useEffect(() => {
@@ -45,7 +177,8 @@ export function Admin() {
           const data = await response.json();
           const dataMap: Record<string, any> = {};
           data.forEach((item: any) => {
-            dataMap[item.scene_id] = item;
+            const key = item.mode ? `${item.scene_id}-${item.mode}` : item.scene_id;
+            dataMap[key] = item;
           });
           setSceneInfoData(dataMap);
         }
@@ -78,6 +211,8 @@ export function Admin() {
     fetchMulaiTur();
   }, []);
 
+
+
   const handleLogout = async () => {
     await logout();
     clearSession();
@@ -90,22 +225,62 @@ export function Admin() {
   };
 
   const handleEditScene = async (sceneId: string) => {
+    // Cek unsaved changes
+    if (unsavedChanges) {
+      if (!confirm("Anda memiliki perubahan yang belum disimpan. Lanjutkan?")) {
+        return;
+      }
+    }
+
     setSelectedSceneId(sceneId);
     setEditMode(true);
     setSaveSuccess(false);
+    setUnsavedChanges(false);
 
-    // Ambil data scene info dari API
-    const sceneInfo = sceneInfoData[sceneId];
-    if (sceneInfo) {
-      setNama(sceneInfo.nama || "");
-      setDeskripsi(sceneInfo.deskripsi || "");
-      setFungsiUtama(sceneInfo.fungsi_utama || "");
-    } else {
-      setNama("");
-      setDeskripsi("");
-      setFungsiUtama("");
+    // Ambil data scene dari modeScenes untuk fallback
+    const scene = modeScenes.find((s) => s.id === sceneId);
+    if (!scene) return;
+
+    // Ambil data scene info dari API berdasarkan mode
+    const key = `${sceneId}-${currentTourMode}`;
+    const sceneInfo = sceneInfoData[key];
+
+    // Fallback: database -> data asli
+    setNama(sceneInfo?.nama || scene.name);
+    setFungsiUtama(sceneInfo?.fungsi_utama || getLocationFunction(sceneId) || "");
+
+    // Initialize labels from original data
+    const initialHotspotLabels: Record<string, string> = {};
+    const initialMarkerLabels: Record<string, string> = {};
+
+    if (sceneInfo?.hotspot_labels) {
+      Object.assign(initialHotspotLabels, sceneInfo.hotspot_labels);
+    } else if ("hotspots" in scene && scene.type === "photo") {
+      scene.hotspots.forEach((hotspot, index) => {
+        initialHotspotLabels[`hotspot-${index}`] = hotspot.label;
+      });
     }
+
+    if (sceneInfo?.marker_labels) {
+      Object.assign(initialMarkerLabels, sceneInfo.marker_labels);
+    } else if ("markers" in scene) {
+      (scene as JalanScene).markers.forEach((marker, index) => {
+        initialMarkerLabels[`marker-${index}`] = marker.label;
+      });
+    }
+
+    setHotspotLabels(initialHotspotLabels);
+    setMarkerLabels(initialMarkerLabels);
+    // Set uploaded photo preview: if exists in DB use it, otherwise use original thumb
+    setUploadedPhotoPreview(sceneInfo?.foto_path || scene.thumb);
   };
+
+  // Track changes for unsaved warning
+  useEffect(() => {
+    if (editMode) {
+      setUnsavedChanges(true);
+    }
+  }, [nama, fungsiUtama, hotspotLabels, markerLabels, uploadedPhotoPreview, editMode]);
 
   const handleSaveSceneInfo = async () => {
     if (!selectedSceneId) return;
@@ -119,14 +294,17 @@ export function Admin() {
         },
         credentials: "include",
         body: JSON.stringify({
+          mode: currentTourMode,
           nama: nama || null,
-          deskripsi: deskripsi || null,
           fungsi_utama: fungsiUtama || null,
+          hotspot_labels: Object.keys(hotspotLabels).length > 0 ? hotspotLabels : null,
+          marker_labels: Object.keys(markerLabels).length > 0 ? markerLabels : null,
         }),
       });
 
       if (response.ok) {
         setSaveSuccess(true);
+        setUnsavedChanges(false);
         showNotification("success", "Data berhasil disimpan");
         setTimeout(() => setSaveSuccess(false), 2000);
 
@@ -136,42 +314,39 @@ export function Admin() {
           const data = await newSceneInfo.json();
           const dataMap: Record<string, any> = {};
           data.forEach((item: any) => {
-            dataMap[item.scene_id] = item;
+            const key = item.mode ? `${item.scene_id}-${item.mode}` : item.scene_id;
+            dataMap[key] = item;
           });
           setSceneInfoData(dataMap);
         }
       } else {
-        showNotification("error", "Gagal menyimpan data");
+        const errorData = await response.json();
+        const errorMessage = errorData.details || errorData.error || "Gagal menyimpan data";
+        showNotification("error", errorMessage);
       }
     } catch (error) {
       console.error("Gagal menyimpan scene info:", error);
-      showNotification("error", "Gagal menyimpan data");
+      showNotification("error", "Gagal menyimpan data: " + (error as Error).message);
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleCloseEdit = () => {
+    if (unsavedChanges) {
+      if (!confirm("Anda memiliki perubahan yang belum disimpan. Lanjutkan?")) {
+        return;
+      }
+    }
     setEditMode(false);
     setSelectedSceneId(null);
     setNama("");
-    setDeskripsi("");
     setFungsiUtama("");
+    setHotspotLabels({});
+    setMarkerLabels({});
     setSaveSuccess(false);
-  };
-
-  const handleShowStats = async () => {
-    try {
-      const response = await fetch("/api/admin/statistik", {
-        credentials: "include",
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setStatsData(data);
-      }
-    } catch (error) {
-      console.error("Gagal mengambil statistik:", error);
-    }
+    setUnsavedChanges(false);
+    setUploadedPhotoPreview(null);
   };
 
   const handleSaveMulaiTur = async () => {
@@ -199,6 +374,78 @@ export function Admin() {
     }
   };
 
+  const handleUploadPhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !selectedSceneId) return;
+
+    // Validasi tipe file
+    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      showNotification("error", "Hanya file JPG, PNG, atau WebP yang diperbolehkan");
+      return;
+    }
+
+    // Validasi ukuran (10 MB)
+    if (file.size > 10 * 1024 * 1024) {
+      showNotification("error", "Ukuran file maksimal 10 MB");
+      return;
+    }
+
+    setUploadingPhoto(true);
+    const formData = new FormData();
+    formData.append("foto", file);
+    formData.append("mode", currentTourMode);
+
+    try {
+      const response = await fetch(`/api/admin/scene-info/${selectedSceneId}/upload-foto`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setUploadedPhotoPreview(data.foto_path);
+        setUnsavedChanges(true);
+        showNotification("success", "Foto berhasil diunggah");
+      } else {
+        showNotification("error", "Gagal mengunggah foto");
+      }
+    } catch (error) {
+      console.error("Gagal mengunggah foto:", error);
+      showNotification("error", "Gagal mengunggah foto");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleRestorePhoto = async () => {
+    if (!selectedSceneId) return;
+
+    try {
+      const response = await fetch(`/api/admin/scene-info/${selectedSceneId}/restore-foto`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ mode: currentTourMode }),
+      });
+
+      if (response.ok) {
+        const scene = modeScenes.find((s) => s.id === selectedSceneId);
+        setUploadedPhotoPreview(scene?.thumb || null);
+        setUnsavedChanges(true);
+        showNotification("success", "Foto dikembalikan ke asli");
+      } else {
+        showNotification("error", "Gagal mengembalikan foto");
+      }
+    } catch (error) {
+      console.error("Gagal mengembalikan foto:", error);
+      showNotification("error", "Gagal mengembalikan foto");
+    }
+  };
+
   // Hitung statistik dari data
   const stats = {
     totalScenes: scenes.length,
@@ -211,29 +458,64 @@ export function Admin() {
       0
     ),
     scenesWithoutExit: scenes.filter((scene) => scene.hotspots.length === 0).length,
-    scenesWithoutDescription: scenes.filter((scene) => !scene.description).length,
+    scenesWithoutFungsiUtama: scenes.filter((scene) => {
+      const key = `${scene.id}-tour`;
+      const sceneInfo = sceneInfoData[key];
+      return !sceneInfo?.fungsi_utama && !getLocationFunction(scene.id);
+    }).length,
+  };
+
+  // Status gabung untuk tampilan Lokasi
+  const getCombinedStatus = (scene: typeof modeScenes[number]): "lengkap" | "belum-fungsi-utama" | "tanpa-panah" => {
+    const key = `${scene.id}-${currentTourMode}`;
+    const sceneInfo = sceneInfoData[key];
+    const hasFungsiUtama = sceneInfo?.fungsi_utama || getLocationFunction(scene.id);
+    const hasArrows = scene.hotspots.length > 0;
+
+    if (hasFungsiUtama && hasArrows) return "lengkap";
+    if (!hasFungsiUtama) return "belum-fungsi-utama";
+    return "tanpa-panah";
   };
 
   // Filter scenes berdasarkan status
   const getSceneStatus = (scene: typeof scenes[number]): StatusType => {
     if (scene.hotspots.length === 0) return "tanpa-panah";
-    if (scene.hotspots.some((h): h is PhotoHotspot => "pending" in h && h.pending === true))
-      return "pending";
+    const key = `${scene.id}-tour`;
+    const sceneInfo = sceneInfoData[key];
+    const hasFungsiUtama = sceneInfo?.fungsi_utama || getLocationFunction(scene.id);
+    if (!hasFungsiUtama) return "belum-fungsi-utama";
     return "lengkap";
   };
 
-  const filteredScenes = scenes.filter((scene) => {
+  // Get unique groups
+  const groups = Array.from(new Set(modeScenes.map((s) => s.group))).sort();
+
+  const filteredScenes = modeScenes.filter((scene) => {
     const matchesSearch =
       scene.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       scene.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       scene.group.toLowerCase().includes(searchQuery.toLowerCase());
 
+    const matchesGroup = groupFilter === "semua" || scene.group === groupFilter;
+
     const status = getSceneStatus(scene);
     const matchesStatus =
       statusFilter === "semua" || status === statusFilter;
 
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesGroup && matchesStatus;
   });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredScenes.length / itemsPerPage);
+  const paginatedScenes = filteredScenes.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Reset ke halaman 1 saat filter berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, groupFilter, statusFilter, lokasiTab]);
 
   // Jalankan validasi dan dapatkan peringatan
   const getValidationWarnings = (): string[] => {
@@ -320,9 +602,9 @@ export function Admin() {
                 </div>
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                <div className="text-gray-600 text-sm mb-2">Scene Tanpa Deskripsi</div>
+                <div className="text-gray-600 text-sm mb-2">Scene Tanpa Fungsi Utama</div>
                 <div className="text-3xl font-bold text-[#0b1f3f]">
-                  {stats.scenesWithoutDescription}
+                  {stats.scenesWithoutFungsiUtama}
                 </div>
               </div>
             </div>
@@ -349,128 +631,181 @@ export function Admin() {
                 </div>
               )}
             </div>
-
-            {/* Pengaturan Mulai Tur */}
-            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold mb-4 text-[#0b1f3f]">Pengaturan Mulai Tur</h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-700">Scene Awal Mulai Tur</label>
-                  <select
-                    value={mulaiTurSceneId}
-                    onChange={(e) => setMulaiTurSceneId(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 focus:outline-none focus:border-[#FFC107]"
-                  >
-                    {jalanScenes.map((scene) => (
-                      <option key={scene.id} value={scene.id}>
-                        {scene.name} ({scene.id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <button
-                  onClick={handleSaveMulaiTur}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium"
-                >
-                  <Save size={16} />
-                  <span>Simpan Pengaturan</span>
-                </button>
-              </div>
-            </div>
           </div>
         );
 
       case "lokasi":
         return (
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
-                <h2 className="text-xl font-bold text-[#0b1f3f]">Daftar Scene</h2>
+            {/* Tab Toggle */}
+            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+              <div className="flex gap-2">
                 <button
-                  onClick={handleShowStats}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium"
+                  onClick={() => {
+                    setLokasiTab("mulai-tur");
+                    setSelectedSceneId(null);
+                    setEditMode(false);
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "flex-1 px-4 py-2 rounded-lg font-medium transition",
+                    lokasiTab === "mulai-tur"
+                      ? "bg-[#FFC107] text-[#0b1f3f]"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  )}
                 >
-                  <BarChart3 size={16} />
-                  <span>Statistik Kunjungan</span>
+                  Mulai Tur (/jalan)
+                </button>
+                <button
+                  onClick={() => {
+                    setLokasiTab("jelajah-scene");
+                    setSelectedSceneId(null);
+                    setEditMode(false);
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "flex-1 px-4 py-2 rounded-lg font-medium transition",
+                    lokasiTab === "jelajah-scene"
+                      ? "bg-[#FFC107] text-[#0b1f3f]"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  )}
+                >
+                  Jelajah Scene FT (/tour)
                 </button>
               </div>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
-                <div className="relative flex-1 max-w-md">
-                  <Search
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    size={18}
-                  />
-                  <input
-                    type="search"
-                    placeholder="Cari scene..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-lg pl-10 pr-4 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFC107]"
-                  />
+            </div>
+
+            {/* Pengaturan Mulai Tur (hanya untuk tab mulai-tur) */}
+            {lokasiTab === "mulai-tur" && (
+              <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="flex-1">
+                    <label className="block text-sm font-medium mb-2 text-gray-700">Scene Awal Mulai Tur</label>
+                    <CustomDropdown
+                      value={mulaiTurSceneId}
+                      onChange={setMulaiTurSceneId}
+                      options={jalanScenes.map((scene) => ({
+                        value: scene.id,
+                        label: `${scene.name} (${scene.id})`,
+                        thumbnail: scene.thumb,
+                      }))}
+                      placeholder="Pilih scene awal"
+                      searchable={true}
+                    />
+                  </div>
+                  <button
+                    onClick={handleSaveMulaiTur}
+                    className="self-end flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium"
+                  >
+                    <Save size={16} />
+                    <span>Simpan</span>
+                  </button>
                 </div>
-                <select
-                  value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as StatusType | "semua")
-                  }
-                  className="bg-white border border-gray-300 rounded-lg px-4 py-2 text-gray-900 focus:outline-none focus:border-[#FFC107]"
-                >
-                  <option value="semua">Semua Status</option>
-                  <option value="lengkap">Lengkap</option>
-                  <option value="pending">Ada Panah Pending</option>
-                  <option value="tanpa-panah">Tanpa Panah</option>
-                </select>
+              </div>
+            )}
+
+            {/* Daftar Scene */}
+            <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+              {/* Header dengan judul, pencarian, dan filter */}
+              <div className="p-4 border-b border-gray-200">
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-bold text-[#0b1f3f]">
+                      {lokasiTab === "mulai-tur" ? "Daftar Scene Jalan" : "Daftar Scene Tour"}
+                      <span className="ml-2 text-sm font-normal text-gray-600">({filteredScenes.length} data)</span>
+                    </h2>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <Search
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        size={18}
+                      />
+                      <input
+                        type="search"
+                        placeholder="Cari scene..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full bg-white border border-gray-300 rounded-lg pl-10 pr-4 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFC107]"
+                      />
+                    </div>
+                    <CustomDropdown
+                      value={groupFilter}
+                      onChange={setGroupFilter}
+                      options={[
+                        { value: "semua", label: "Semua Grup" },
+                        ...groups.map((group) => ({ value: group, label: group })),
+                      ]}
+                      placeholder="Semua Grup"
+                      searchable={false}
+                    />
+                    <CustomDropdown
+                      value={statusFilter}
+                      onChange={(v) => setStatusFilter(v as StatusType | "semua")}
+                      options={[
+                        { value: "semua", label: "Semua Status" },
+                        { value: "lengkap", label: "Lengkap" },
+                        { value: "belum-fungsi-utama", label: "Belum ada fungsi utama" },
+                        { value: "tanpa-panah", label: "Tanpa panah" },
+                      ]}
+                      placeholder="Semua Status"
+                      searchable={false}
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Tabel Desktop / Kartu Mobile */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead>
+                  <thead className="sticky top-0 bg-white">
                     <tr className="border-b border-gray-200">
-                      <th className="text-left py-3 px-4 text-gray-600 font-medium">
-                        Nama
-                      </th>
-                      <th className="text-left py-3 px-4 text-gray-600 font-medium">
-                        ID
-                      </th>
-                      <th className="text-left py-3 px-4 text-gray-600 font-medium">
-                        Grup
-                      </th>
-                      <th className="text-center py-3 px-4 text-gray-600 font-medium">
-                        Panah
-                      </th>
-                      <th className="text-center py-3 px-4 text-gray-600 font-medium">
-                        Status
-                      </th>
-                      <th className="text-center py-3 px-4 text-gray-600 font-medium">
-                        Deskripsi
-                      </th>
-                      <th className="text-center py-3 px-4 text-gray-600 font-medium">
-                        Aksi
-                      </th>
+                      <th className="text-left py-3 px-4 text-gray-600 font-medium w-48">Lokasi</th>
+                      <th className="text-left py-3 px-4 text-gray-600 font-medium w-24">Grup</th>
+                      <th className="text-center py-3 px-4 text-gray-600 font-medium w-16">Panah</th>
+                      <th className="text-center py-3 px-4 text-gray-600 font-medium w-32">Status</th>
+                      <th className="text-center py-3 px-4 text-gray-600 font-medium w-24">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredScenes.map((scene) => {
-                      const status = getSceneStatus(scene);
+                    {paginatedScenes.map((scene) => {
+                      const key = `${scene.id}-${currentTourMode}`;
+                      const sceneInfo = sceneInfoData[key];
+                      const combinedStatus = getCombinedStatus(scene);
                       const statusClass =
-                        status === "lengkap"
+                        combinedStatus === "lengkap"
                           ? "bg-green-100 text-green-700"
-                          : status === "pending"
+                          : combinedStatus === "belum-fungsi-utama"
                             ? "bg-yellow-100 text-yellow-700"
                             : "bg-red-100 text-red-700";
 
-                      const sceneInfo = sceneInfoData[scene.id];
-                      const hasDeskripsi = sceneInfo?.deskripsi || scene.description;
+                      const sceneImage = sceneInfo?.foto_path || scene.thumb;
+                      const sceneUrl = lokasiTab === "mulai-tur" ? `/jalan?scene=${scene.id}` : `/tour?scene=${scene.id}`;
 
                       return (
                         <tr key={scene.id} className="border-b border-gray-100 hover:bg-gray-50">
-                          <td className="py-3 px-4 font-medium text-gray-900">
-                            {sceneInfo?.nama || scene.name}
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={sceneImage}
+                                alt={scene.name}
+                                className="w-12 h-8 object-cover rounded"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-medium text-gray-900 truncate">
+                                  {sceneInfo?.nama || scene.name}
+                                </div>
+                                <div className="text-xs text-gray-500 truncate">
+                                  {scene.id}
+                                </div>
+                              </div>
+                            </div>
                           </td>
-                          <td className="py-3 px-4 font-mono text-gray-600">
-                            {scene.id}
+                          <td className="py-3 px-4">
+                            <span className="inline-block px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs">
+                              {scene.group}
+                            </span>
                           </td>
-                          <td className="py-3 px-4 text-gray-700">{scene.group}</td>
                           <td className="py-3 px-4 text-center text-gray-700">
                             {scene.hotspots.length}
                           </td>
@@ -481,43 +816,30 @@ export function Admin() {
                                 statusClass
                               )}
                             >
-                              {status === "lengkap"
+                              {combinedStatus === "lengkap"
                                 ? "Lengkap"
-                                : status === "pending"
-                                  ? "Ada Pending"
-                                  : "Tanpa Panah"}
+                                : combinedStatus === "belum-fungsi-utama"
+                                  ? "Belum ada fungsi utama"
+                                  : "Tanpa panah"}
                             </span>
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            {hasDeskripsi ? (
-                              <span className="text-green-600 text-xs">Ada</span>
-                            ) : (
-                              <span className="text-red-600 text-xs">Belum ada</span>
-                            )}
                           </td>
                           <td className="py-3 px-4 text-center">
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 onClick={() => handleEditScene(scene.id)}
-                                className="text-[#0b1f3f] hover:text-[#FFC107] text-xs font-medium"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-xs font-medium"
+                                title="Edit scene"
                               >
                                 Edit
                               </button>
                               <Link
-                                to={`/jalan?scene=${scene.id}`}
+                                to={sceneUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[#0b1f3f] hover:text-[#FFC107] text-xs"
+                                className="text-[#0b1f3f] hover:text-[#FFC107] p-1.5"
+                                title={`Buka ${lokasiTab === "mulai-tur" ? "Jalan" : "Tour"}`}
                               >
-                                Buka Jalan
-                              </Link>
-                              <Link
-                                to={`/tour?scene=${scene.id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[#0b1f3f] hover:text-[#FFC107] text-xs"
-                              >
-                                Buka Tour
+                                <ExternalLink size={16} />
                               </Link>
                             </div>
                           </td>
@@ -527,6 +849,105 @@ export function Admin() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Kartu Mobile */}
+              <div className="md:hidden space-y-3">
+                {paginatedScenes.map((scene) => {
+                  const key = `${scene.id}-${currentTourMode}`;
+                  const sceneInfo = sceneInfoData[key];
+                  const combinedStatus = getCombinedStatus(scene);
+                  const statusClass =
+                    combinedStatus === "lengkap"
+                      ? "bg-green-100 text-green-700"
+                      : combinedStatus === "belum-fungsi-utama"
+                        ? "bg-yellow-100 text-yellow-700"
+                        : "bg-red-100 text-red-700";
+
+                  const sceneImage = sceneInfo?.foto_path || scene.thumb;
+                  const sceneUrl = lokasiTab === "mulai-tur" ? `/jalan?scene=${scene.id}` : `/tour?scene=${scene.id}`;
+
+                  return (
+                    <div key={scene.id} className="bg-white border border-gray-200 rounded-lg p-4 space-y-3">
+                      <div className="flex items-start gap-3">
+                        <img
+                          src={sceneImage}
+                          alt={scene.name}
+                          className="w-16 h-12 object-cover rounded"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-gray-900 truncate">
+                            {sceneInfo?.nama || scene.name}
+                          </div>
+                          <div className="text-xs text-gray-500 truncate">
+                            {scene.id}
+                          </div>
+                          <span className="inline-block mt-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-full text-xs">
+                            {scene.group}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <span>{scene.hotspots.length} panah</span>
+                          <span
+                            className={cn(
+                              "px-2 py-0.5 rounded-full text-xs font-medium",
+                              statusClass
+                            )}
+                          >
+                            {combinedStatus === "lengkap"
+                              ? "Lengkap"
+                              : combinedStatus === "belum-fungsi-utama"
+                                ? "Belum ada fungsi utama"
+                                : "Tanpa panah"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleEditScene(scene.id)}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-xs font-medium"
+                          >
+                            Edit
+                          </button>
+                          <Link
+                            to={sceneUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#0b1f3f] hover:text-[#FFC107] p-1.5"
+                          >
+                            <ExternalLink size={16} />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="p-4 border-t border-gray-200 flex items-center justify-between">
+                  <div className="text-sm text-gray-600">
+                    Halaman {currentPage} dari {totalPages}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                      disabled={currentPage === 1}
+                      className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      Sebelumnya
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                      disabled={currentPage === totalPages}
+                      className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      Selanjutnya
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         );
@@ -628,21 +1049,23 @@ export function Admin() {
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           )}
         >
-          <div className="flex items-center justify-between h-16 px-6 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <img
-                src="/images/Logo_UNNES_Horizontal_putih_transparan.png"
-                alt="Logo UNNES"
-                className="h-8 w-auto"
-              />
+          <div className="px-4 py-4 border-b border-white/10">
+            <div className="flex items-center justify-between mb-3">
+              <button
+                onClick={() => setSidebarOpen(false)}
+                className="lg:hidden text-white/60 hover:text-white"
+              >
+                <CloseIcon size={20} />
+              </button>
+            </div>
+            <img
+              src="/images/Logo_UNNES_Horizontal_putih_transparan.png"
+              alt="Logo UNNES"
+              className="w-full h-auto object-contain max-w-[180px] mx-auto"
+            />
+            <div className="text-center mt-3">
               <span className="font-bold text-sm">Admin</span>
             </div>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-white/60 hover:text-white"
-            >
-              <CloseIcon size={20} />
-            </button>
           </div>
 
           <nav className="p-4 space-y-2">
@@ -742,11 +1165,15 @@ export function Admin() {
           </div>
         )}
 
-        {/* Modal Edit Scene */}
-        {editMode && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-            <div className="bg-white border border-gray-200 rounded-xl p-6 w-full max-w-lg shadow-xl">
-              <div className="flex items-center justify-between mb-4">
+        {/* Slide-in Edit Panel */}
+        {editMode && selectedSceneId && (
+          <>
+            <div
+              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+              onClick={handleCloseEdit}
+            />
+            <div className="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white shadow-2xl overflow-y-auto">
+              <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
                 <h3 className="text-xl font-bold text-[#0b1f3f]">Edit Lokasi</h3>
                 <button
                   onClick={handleCloseEdit}
@@ -755,16 +1182,78 @@ export function Admin() {
                   <X size={24} />
                 </button>
               </div>
-              <div className="space-y-4">
+
+              <div className="p-6 space-y-6">
+                {/* Scene ID */}
                 <div>
                   <label className="block text-sm font-medium mb-2 text-gray-700">Scene ID</label>
                   <input
                     type="text"
-                    value={selectedSceneId || ""}
+                    value={selectedSceneId}
                     disabled
                     className="w-full bg-gray-100 border border-gray-300 rounded-lg px-4 py-2 text-gray-600"
                   />
                 </div>
+
+                {/* Foto Preview & Upload */}
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">Foto</label>
+                  <div className="space-y-3">
+                    {(() => {
+                      const hasUploadedPhoto = sceneInfoData[`${selectedSceneId}-${currentTourMode}`]?.foto_path;
+
+                      return (
+                        <>
+                          <div className="relative">
+                            <img
+                              src={uploadedPhotoPreview || ""}
+                              alt="Preview"
+                              className="w-full h-48 object-cover rounded-lg"
+                            />
+                            {hasUploadedPhoto && (
+                              <button
+                                onClick={handleRestorePhoto}
+                                className="absolute top-2 right-2 bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg shadow-md transition"
+                                title="Kembalikan ke foto asli"
+                              >
+                                <RotateCcw size={16} />
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex gap-2">
+                            <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer transition text-sm">
+                              <Upload size={16} />
+                              <span>Ganti Foto</span>
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                                onChange={handleUploadPhoto}
+                                disabled={uploadingPhoto}
+                                className="hidden"
+                              />
+                            </label>
+                            {hasUploadedPhoto && (
+                              <button
+                                onClick={handleRestorePhoto}
+                                disabled={uploadingPhoto}
+                                className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-sm"
+                              >
+                                <RotateCcw size={16} />
+                                <span>Kembalikan</span>
+                              </button>
+                            )}
+                          </div>
+                          {uploadingPhoto && (
+                            <div className="text-sm text-gray-600">Mengunggah foto...</div>
+                          )}
+                          <p className="text-xs text-gray-500">JPG/PNG/WebP, maksimal 10 MB</p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* Nama */}
                 <div>
                   <label className="block text-sm font-medium mb-2 text-gray-700">Nama Gedung</label>
                   <input
@@ -777,18 +1266,8 @@ export function Admin() {
                   />
                   <p className="text-xs text-gray-500 mt-1">{nama.length}/255</p>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-700">Deskripsi</label>
-                  <textarea
-                    value={deskripsi}
-                    onChange={(e) => setDeskripsi(e.target.value)}
-                    placeholder="Deskripsi scene..."
-                    rows={4}
-                    maxLength={1000}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFC107]"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">{deskripsi.length}/1000</p>
-                </div>
+
+                {/* Fungsi Utama */}
                 <div>
                   <label className="block text-sm font-medium mb-2 text-gray-700">Fungsi Utama</label>
                   <input
@@ -801,38 +1280,102 @@ export function Admin() {
                   />
                   <p className="text-xs text-gray-500 mt-1">{fungsiUtama.length}/255</p>
                 </div>
-                <div className="flex items-center justify-end gap-3">
-                  <button
-                    onClick={handleCloseEdit}
-                    className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition text-sm"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    onClick={handleSaveSceneInfo}
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium disabled:opacity-50"
-                  >
-                    {isSaving ? (
-                      <>
-                        <span>Menyimpan...</span>
-                      </>
-                    ) : saveSuccess ? (
-                      <>
-                        <Check size={16} />
-                        <span>Tersimpan!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save size={16} />
-                        <span>Simpan</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+
+                {/* Label Panah (Hotspots) */}
+                {lokasiTab === "jelajah-scene" && (
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-gray-700">Label Panah</label>
+                    <div className="space-y-2">
+                      {(() => {
+                        const scene = modeScenes.find((s) => s.id === selectedSceneId);
+                        if (!scene || !("hotspots" in scene)) return null;
+                        return scene.hotspots.map((hotspot, index) => (
+                          <div key={index}>
+                            <label className="block text-xs text-gray-500 mb-1">
+                              Panah ke: {hotspot.to}
+                            </label>
+                            <input
+                              type="text"
+                              value={hotspotLabels[`hotspot-${index}`] || hotspot.label}
+                              onChange={(e) =>
+                                setHotspotLabels((prev) => ({
+                                  ...prev,
+                                  [`hotspot-${index}`]: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:border-[#FFC107]"
+                            />
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                )}
+
+                {/* Label Penanda (Markers) */}
+                {lokasiTab === "mulai-tur" && (
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-gray-700">Label Penanda</label>
+                    <div className="space-y-2">
+                      {(() => {
+                        const scene = modeScenes.find((s) => s.id === selectedSceneId);
+                        if (!scene || !("markers" in scene)) return null;
+                        return (scene as JalanScene).markers.map((marker, index) => (
+                          <div key={index}>
+                            <label className="block text-xs text-gray-500 mb-1">
+                              Penanda: {marker.label}
+                            </label>
+                            <input
+                              type="text"
+                              value={markerLabels[`marker-${index}`] || marker.label}
+                              onChange={(e) =>
+                                setMarkerLabels((prev) => ({
+                                  ...prev,
+                                  [`marker-${index}`]: e.target.value,
+                                }))
+                              }
+                              className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 focus:outline-none focus:border-[#FFC107]"
+                            />
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky Footer */}
+              <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex items-center justify-end gap-3">
+                <button
+                  onClick={handleCloseEdit}
+                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition text-sm"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick={handleSaveSceneInfo}
+                  disabled={isSaving}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium disabled:opacity-50"
+                >
+                  {isSaving ? (
+                    <>
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : saveSuccess ? (
+                    <>
+                      <Check size={16} />
+                      <span>Tersimpan!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      <span>Simpan</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </>

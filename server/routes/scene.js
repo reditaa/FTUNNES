@@ -6,13 +6,28 @@ const router = express.Router();
 // GET /api/scene-info (publik)
 router.get("/", async (req, res) => {
   try {
+    const { mode } = req.query;
     const connection = await pool.getConnection();
-    const [rows] = await connection.query(
-      "SELECT scene_id, nama, deskripsi, fungsi_utama FROM scene_info"
-    );
+
+    let query = "SELECT scene_id, mode, nama, deskripsi, fungsi_utama, foto_path, hotspot_labels, marker_labels FROM scene_info";
+    const params = [];
+
+    if (mode) {
+      query += " WHERE mode = ?";
+      params.push(mode);
+    }
+
+    const [rows] = await connection.query(query, params);
     connection.release();
 
-    res.json(rows);
+    // Parse JSON fields
+    const parsedRows = rows.map((row) => ({
+      ...row,
+      hotspot_labels: row.hotspot_labels ? JSON.parse(row.hotspot_labels) : null,
+      marker_labels: row.marker_labels ? JSON.parse(row.marker_labels) : null,
+    }));
+
+    res.json(parsedRows);
   } catch (error) {
     console.error("Error ambil scene info:", error);
     res.status(500).json({ error: "Terjadi kesalahan server" });
@@ -23,19 +38,34 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    const { mode } = req.query;
 
     const connection = await pool.getConnection();
-    const [rows] = await connection.query(
-      "SELECT scene_id, nama, deskripsi, fungsi_utama FROM scene_info WHERE scene_id = ?",
-      [id]
-    );
+
+    let query = "SELECT scene_id, mode, nama, deskripsi, fungsi_utama, foto_path, hotspot_labels, marker_labels FROM scene_info WHERE scene_id = ?";
+    const params = [id];
+
+    if (mode) {
+      query += " AND mode = ?";
+      params.push(mode);
+    }
+
+    const [rows] = await connection.query(query, params);
     connection.release();
 
     if (rows.length === 0) {
       return res.status(404).json({ error: "Scene tidak ditemukan" });
     }
 
-    res.json(rows[0]);
+    // Parse JSON fields
+    const row = rows[0];
+    const parsedRow = {
+      ...row,
+      hotspot_labels: row.hotspot_labels ? JSON.parse(row.hotspot_labels) : null,
+      marker_labels: row.marker_labels ? JSON.parse(row.marker_labels) : null,
+    };
+
+    res.json(parsedRow);
   } catch (error) {
     console.error("Error ambil scene info:", error);
     res.status(500).json({ error: "Terjadi kesalahan server" });
