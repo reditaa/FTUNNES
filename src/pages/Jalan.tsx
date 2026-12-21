@@ -24,6 +24,7 @@ import {
 import { saveJalanProgress } from "@/data/jalanProgress"
 import { petaTeks } from "@/data/petaTeks"
 import { recordVisit } from "@/lib/auth"
+import { useSceneInfo } from "@/hooks/useSceneInfo"
 
 interface JalanLocationState {
   jalanHistory?: string[]
@@ -51,6 +52,10 @@ export function Jalan() {
   const matchedScene = getJalanSceneById(rawSceneParam)
   const fallbackScene = getJalanSceneById(START_JALAN_SCENE_ID)!
   const currentScene = matchedScene ?? fallbackScene
+
+  // Get scene info from database for custom image
+  const { sceneInfo } = useSceneInfo(currentScene.id, "jalan")
+  const customImage = sceneInfo?.foto_path || null
 
   const locationState = location.state as JalanLocationState | null
   const historyStack = useMemo(
@@ -204,6 +209,7 @@ export function Jalan() {
   return (
     <main className="fixed inset-0 h-dvh w-full overflow-hidden bg-slate-950">
       <PhotoViewer
+        key={currentScene.id}
         ref={photoRef}
         scene={currentScene}
         markers={currentScene.markers}
@@ -216,6 +222,7 @@ export function Jalan() {
             : undefined
         }
         isEditorMode={import.meta.env.DEV && isEditorMode}
+        customImage={customImage || undefined}
       />
 
       {/* Minimal HUD: Beranda button + Location Name + Zoom + Fullscreen */}
@@ -235,11 +242,13 @@ export function Jalan() {
           <div className="min-h-0 overflow-hidden">
             <SceneNamePanel
               sceneId={currentScene.id}
+              mode="jalan"
               defaultName={currentScene.name}
               className="truncate text-base font-bold text-white drop-shadow-md sm:text-xl"
             />
             <LocationInfoPanel
               sceneId={currentScene.id}
+              mode="jalan"
               className="mt-1 w-full max-w-none sm:max-w-[260px]"
             />
             <span

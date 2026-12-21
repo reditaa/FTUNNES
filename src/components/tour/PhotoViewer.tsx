@@ -41,6 +41,7 @@ interface PhotoViewerProps {
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
+  customImage?: string // Override image from database
 }
 
 interface EdgeIndicator {
@@ -64,6 +65,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       onSceneChange,
       onEditorClick,
       isEditorMode = false,
+      customImage,
     },
     ref
   ) => {
@@ -75,7 +77,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     const [isInitialLoading, setIsInitialLoading] = useState(true)
 
     // State cross-fade tanpa layar hitam
-    const [activeImage, setActiveImage] = useState(scene.image)
+    const [activeImage, setActiveImage] = useState(customImage || scene.image)
     const [outgoingImage, setOutgoingImage] = useState<string | null>(null)
     const [incomingVisible, setIncomingVisible] = useState(true)
     const [edgeIndicators, setEdgeIndicators] = useState<EdgeIndicator[]>([])
@@ -83,6 +85,12 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       width: typeof window !== "undefined" ? window.innerWidth : 1280,
       height: typeof window !== "undefined" ? window.innerHeight : 720,
     })
+
+    // Cache-busting: add timestamp to force reload of updated images
+    const getImageUrl = (url: string) => {
+      const separator = url.includes('?') ? '&' : '?';
+      return `${url}${separator}v=${Date.now()}`;
+    }
 
     const containerRef = useRef<HTMLDivElement>(null)
     const imageRef = useRef<HTMLDivElement>(null)
@@ -97,10 +105,11 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       setZoom(1)
       setPosition({ x: 0, y: 0 })
 
-      if (scene.image === activeImage) return
+      const targetImage = customImage || scene.image
+      if (targetImage === activeImage) return
 
       setOutgoingImage(activeImage)
-      setActiveImage(scene.image)
+      setActiveImage(targetImage)
       setIncomingVisible(false)
 
       let cancelled = false
@@ -114,7 +123,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       img.onerror = () => {
         if (!cancelled) setIncomingVisible(true)
       }
-      img.src = scene.image
+      img.src = targetImage
 
       const clearTimer = window.setTimeout(
         () => {
@@ -129,7 +138,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
         cancelled = true
         window.clearTimeout(clearTimer)
       }
-    }, [scene.id, scene.image, activeImage, prefersReducedMotion])
+    }, [scene.id, scene.image, customImage, activeImage, prefersReducedMotion])
 
     const handleImageLoad = useCallback(() => {
       setIsInitialLoading(false)
@@ -488,7 +497,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
 
             {/* Gambar aktif / masuk */}
             <img
-              src={activeImage}
+              src={getImageUrl(activeImage)}
               alt={scene.name}
               loading="eager"
               decoding="async"
