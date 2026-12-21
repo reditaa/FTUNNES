@@ -37,4 +37,7 @@ server/.env
 server/cadangan/
 server/node_modules
 
+# Tour photo backups
+public/tour/cadangan/
+
 untuk-claude*.txt

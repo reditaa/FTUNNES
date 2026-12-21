@@ -128,6 +128,14 @@ Sebelum deploy ke produksi, pastikan:
 - [ ] Firewall mengizinkan akses ke port database
 - [ ] Backup rutin database diaktifkan
 
+### Catatan Penyimpanan File
+
+Penyimpanan foto ke folder lokal (`public/tour/`) hanya cocok untuk tahap pengembangan lokal atau server sendiri. Untuk deploy ke platform seperti Vercel atau Netlify:
+
+- **Vercel/Netlify (static hosting)**: Foto statis harus di-build ulang atau menggunakan penyimpanan objek (Cloudinary, AWS S3, Cloudflare R2, dll)
+- **Server-side hosting (Railway, Render, VPS)**: Folder lokal bisa digunakan dengan persistence (disk persisten)
+- **Rekomendasi produksi**: Gunakan object storage service untuk menyimpan foto dan simpan URL di database
+
 ## Keamanan
 
 Sistem login menggunakan JWT token di cookie httpOnly. Ini memberikan perlindungan sisi server yang lebih baik daripada hanya client-side.

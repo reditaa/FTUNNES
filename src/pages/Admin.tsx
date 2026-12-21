@@ -145,6 +145,8 @@ export function Admin() {
   const [notification, setNotification] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [unsavedChanges, setUnsavedChanges] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -347,6 +349,8 @@ export function Admin() {
     setSaveSuccess(false);
     setUnsavedChanges(false);
     setUploadedPhotoPreview(null);
+    setSelectedFile(null);
+    setPhotoPreviewUrl(null);
   };
 
   const handleSaveMulaiTur = async () => {
@@ -391,29 +395,51 @@ export function Admin() {
       return;
     }
 
+    // Set selected file dan preview
+    setSelectedFile(file);
+    setPhotoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleSavePhoto = async () => {
+    if (!selectedFile || !selectedSceneId) return;
+
     setUploadingPhoto(true);
     const formData = new FormData();
-    formData.append("foto", file);
-    formData.append("mode", currentTourMode);
+    formData.append("foto", selectedFile);
 
     try {
-      const response = await fetch(`/api/admin/scene-info/${selectedSceneId}/upload-foto`, {
-        method: "POST",
+      const response = await fetch(`/api/admin/scene-foto/${selectedSceneId}`, {
+        method: "PUT",
         credentials: "include",
         body: formData,
       });
 
       if (response.ok) {
         const data = await response.json();
-        setUploadedPhotoPreview(data.foto_path);
+        setUploadedPhotoPreview(data.url);
+        setPhotoPreviewUrl(null);
+        setSelectedFile(null);
         setUnsavedChanges(true);
-        showNotification("success", "Foto berhasil diunggah");
+        showNotification("success", "Foto berhasil diganti");
+
+        // Refresh scene info data untuk update thumbnail di daftar
+        const newSceneInfo = await fetch("/api/scene-info");
+        if (newSceneInfo.ok) {
+          const data = await newSceneInfo.json();
+          const dataMap: Record<string, any> = {};
+          data.forEach((item: any) => {
+            const key = item.mode ? `${item.scene_id}-${item.mode}` : item.scene_id;
+            dataMap[key] = item;
+          });
+          setSceneInfoData(dataMap);
+        }
       } else {
-        showNotification("error", "Gagal mengunggah foto");
+        const errorData = await response.json();
+        showNotification("error", errorData.error || "Gagal mengganti foto");
       }
     } catch (error) {
-      console.error("Gagal mengunggah foto:", error);
-      showNotification("error", "Gagal mengunggah foto");
+      console.error("Gagal mengganti foto:", error);
+      showNotification("error", "Gagal mengganti foto");
     } finally {
       setUploadingPhoto(false);
     }
@@ -1206,11 +1232,11 @@ export function Admin() {
                         <>
                           <div className="relative">
                             <img
-                              src={uploadedPhotoPreview || ""}
+                              src={photoPreviewUrl || uploadedPhotoPreview || ""}
                               alt="Preview"
                               className="w-full h-48 object-cover rounded-lg"
                             />
-                            {hasUploadedPhoto && (
+                            {hasUploadedPhoto && !photoPreviewUrl && (
                               <button
                                 onClick={handleRestorePhoto}
                                 className="absolute top-2 right-2 bg-white/90 hover:bg-white text-gray-700 p-2 rounded-lg shadow-md transition"
@@ -1232,7 +1258,17 @@ export function Admin() {
                                 className="hidden"
                               />
                             </label>
-                            {hasUploadedPhoto && (
+                            {photoPreviewUrl && (
+                              <button
+                                onClick={handleSavePhoto}
+                                disabled={uploadingPhoto}
+                                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium disabled:opacity-50"
+                              >
+                                <Save size={16} />
+                                <span>Simpan Foto</span>
+                              </button>
+                            )}
+                            {hasUploadedPhoto && !photoPreviewUrl && (
                               <button
                                 onClick={handleRestorePhoto}
                                 disabled={uploadingPhoto}
@@ -1244,9 +1280,12 @@ export function Admin() {
                             )}
                           </div>
                           {uploadingPhoto && (
-                            <div className="text-sm text-gray-600">Mengunggah foto...</div>
+                            <div className="text-sm text-gray-600">Memproses foto...</div>
                           )}
-                          <p className="text-xs text-gray-500">JPG/PNG/WebP, maksimal 10 MB</p>
+                          <p className="text-xs text-yellow-600 bg-yellow-50 border border-yellow-200 rounded px-2 py-1">
+                            ⚠️ Pastikan plat nomor dan wajah sudah diburamkan sebelum mengunggah.
+                          </p>
+                          <p className="text-xs text-gray-500">JPG/PNG/WebP, maksimal 10 MB. Foto akan di-resize maksimal 2560px dan metadata akan dihapus.</p>
                         </>
                       );
                     })()}
