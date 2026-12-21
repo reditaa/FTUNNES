@@ -128,3 +128,12 @@ html {
   }
 
 }
+
+@keyframes foto-masuk {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-foto-masuk {
+  animation: foto-masuk 0.35s ease-out;
+}

@@ -41,7 +41,7 @@ interface PhotoViewerProps {
   onSceneChange: (sceneId: string) => void
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
-  customImage?: string // Override image from database
+  customImage?: string // Foto pengganti dari database
 }
 
 interface EdgeIndicator {
@@ -53,11 +53,17 @@ interface EdgeIndicator {
   y: number
 }
 
+// Dihitung sekali per foto, bukan setiap render, agar gambar tidak dimuat ulang
+function bustCache(url: string) {
+  if (url.startsWith("data:") || url.startsWith("blob:")) return url
+  return `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`
+}
+
 export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
   (
     {
-      scene,
-      markers = [],
+      scene: targetScene,
+      markers: targetMarkers = [],
       clampHotspotsMargin,
       showHotspots = true,
       showInformation = true,
@@ -76,79 +82,71 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     const [showInstructions, setShowInstructions] = useState(true)
     const [isInitialLoading, setIsInitialLoading] = useState(true)
 
-    // State cross-fade tanpa layar hitam
-    const [activeImage, setActiveImage] = useState(customImage || scene.image)
+    // Foto, panah, dan label baru ditampilkan bersamaan setelah foto siap
+    const [shown, setShown] = useState({
+      scene: targetScene,
+      markers: targetMarkers,
+      image: customImage || targetScene.image,
+      src: bustCache(customImage || targetScene.image),
+    })
+    const { scene, markers } = shown
+    const targetImage = customImage || targetScene.image
+    const isPending = targetScene !== scene || targetImage !== shown.image
     const [outgoingImage, setOutgoingImage] = useState<string | null>(null)
-    const [incomingVisible, setIncomingVisible] = useState(true)
     const [edgeIndicators, setEdgeIndicators] = useState<EdgeIndicator[]>([])
     const [viewportSize, setViewportSize] = useState({
       width: typeof window !== "undefined" ? window.innerWidth : 1280,
       height: typeof window !== "undefined" ? window.innerHeight : 720,
     })
 
-    // Cache-busting: add timestamp to force reload of updated images
-    const getImageUrl = (url: string) => {
-      const separator = url.includes('?') ? '&' : '?';
-      return `${url}${separator}v=${Date.now()}`;
-    }
-
     const containerRef = useRef<HTMLDivElement>(null)
     const imageRef = useRef<HTMLDivElement>(null)
     const pinchStartDistRef = useRef<number | null>(null)
     const pinchStartZoomRef = useRef(1)
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-    // Reset zoom/pan dan jalankan zoom maju halus + cross-fade saat ganti scene
     useEffect(() => {
-      setZoom(1)
-      setPosition({ x: 0, y: 0 })
-
-      const targetImage = customImage || scene.image
-      if (targetImage === activeImage) return
-
-      setOutgoingImage(activeImage)
-      setActiveImage(targetImage)
-      setIncomingVisible(false)
+      if (!isPending) return
 
       let cancelled = false
-      const img = new Image()
-      img.onload = () => {
+      const show = () => {
         if (cancelled) return
-        requestAnimationFrame(() => {
-          if (!cancelled) setIncomingVisible(true)
+        cancelled = true
+        setZoom(1)
+        setPosition({ x: 0, y: 0 })
+        setOutgoingImage(targetImage === shown.image ? null : shown.src)
+        setShown({
+          scene: targetScene,
+          markers: targetMarkers,
+          image: targetImage,
+          src,
         })
       }
-      img.onerror = () => {
-        if (!cancelled) setIncomingVisible(true)
-      }
-      img.src = targetImage
-
-      const clearTimer = window.setTimeout(
-        () => {
-          if (!cancelled) {
-            setOutgoingImage(null)
-          }
-        },
-        prefersReducedMotion ? 150 : 520
-      )
+      const src =
+        targetImage === shown.image ? shown.src : bustCache(targetImage)
+      const img = new Image()
+      img.src = src
+      img.decode().then(show, show)
 
       return () => {
         cancelled = true
-        window.clearTimeout(clearTimer)
       }
-    }, [scene.id, scene.image, customImage, activeImage, prefersReducedMotion])
+      // targetMarkers sengaja tidak dipantau: selalu berganti bersama scene
+    }, [targetScene, targetImage, isPending])
 
     const handleImageLoad = useCallback(() => {
       setIsInitialLoading(false)
-      setIncomingVisible(true)
     }, [])
 
     const handleImageError = useCallback(() => {
       setIsInitialLoading(false)
-      setIncomingVisible(true)
     }, [])
+
+    const pindah = useCallback(
+      (id: string) => {
+        if (!isPending) onSceneChange(id)
+      },
+      [isPending, onSceneChange]
+    )
 
     const zoomIn = useCallback(() => {
       setZoom((prev) => Math.min(2, Number((prev + 0.25).toFixed(2))))
@@ -477,43 +475,32 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
             className="relative"
             style={transformStyle}
           >
-            {/* Gambar keluar di bawah (mencegah layar hitam saat transisi) */}
+            {/* Foto lama tetap diam di bawah selama foto baru memudar masuk */}
             {outgoingImage && (
               <img
                 src={outgoingImage}
                 alt=""
                 aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute inset-0 max-w-none max-h-none object-cover transition-transform duration-500 ease-out motion-reduce:transition-none",
-                  !prefersReducedMotion && "scale-105"
-                )}
-                style={{
-                  width: "100vw",
-                  height: "100dvh",
-                  objectFit: "cover",
-                }}
+                className="pointer-events-none absolute inset-0 max-w-none max-h-none object-cover"
+                style={{ width: "100vw", height: "100dvh" }}
               />
             )}
 
-            {/* Gambar aktif / masuk */}
             <img
-              src={getImageUrl(activeImage)}
+              key={shown.src}
+              src={shown.src}
               alt={scene.name}
               loading="eager"
-              decoding="async"
               draggable={false}
               onLoad={handleImageLoad}
               onError={handleImageError}
+              onAnimationEnd={() => setOutgoingImage(null)}
               onClick={handlePhotoClick}
               className={cn(
-                "relative max-w-none max-h-none object-cover transition-all duration-500 ease-out motion-reduce:transition-none",
-                incomingVisible ? "opacity-100 scale-100" : "opacity-0 scale-105"
+                "relative max-w-none max-h-none object-cover motion-reduce:animate-none",
+                outgoingImage && "animate-foto-masuk"
               )}
-              style={{
-                width: "100vw",
-                height: "100dvh",
-                objectFit: "cover",
-              }}
+              style={{ width: "100vw", height: "100dvh" }}
             />
 
             {/* Label / Chip Gedung */}
@@ -547,7 +534,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        onSceneChange(targetTo)
+                        pindah(targetTo)
                       }}
                       aria-label={`Pindah ke ${marker.label}`}
                       disabled={!showInformation}
@@ -602,7 +589,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                       labelPlacement={getLabelPlacement(screenX, screenY, hotspot)}
                       showLabels={showInformation}
                       sceneKey={scene.id}
-                      onClick={() => onSceneChange(hotspot.to)}
+                      onClick={() => pindah(hotspot.to)}
                     />
                   </div>
                 )
@@ -647,7 +634,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                     labelPlacement={getLabelPlacement(clampedX, clampedY, hotspot)}
                     showLabels={showInformation}
                     sceneKey={scene.id}
-                    onClick={() => onSceneChange(hotspot.to)}
+                    onClick={() => pindah(hotspot.to)}
                   />
                 </div>
               )
@@ -670,7 +657,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
             <button
               key={ind.key}
               type="button"
-              onClick={() => onSceneChange(ind.to)}
+              onClick={() => pindah(ind.to)}
               style={posStyle}
               aria-label={`Arah ke ${ind.label}`}
               className="fixed z-20 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:bg-[#1e6fe8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"

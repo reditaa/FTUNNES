@@ -112,26 +112,6 @@ export function Jalan() {
     })
   }, [currentScene, previousSceneId])
 
-  const handleSceneChange = useCallback(
-    (sceneId: string) => {
-      const valid = getJalanSceneById(sceneId)
-      const nextId = valid ? valid.id : START_JALAN_SCENE_ID
-      if (nextId === currentScene.id) return
-
-      const nextHistory = [...historyStack, currentScene.id]
-      navigate(`/jalan?scene=${nextId}`, {
-        state: {
-          jalanHistory: nextHistory,
-          journeyStep: journeyStep + 1,
-          resumedFromSavedProgress:
-            locationState?.resumedFromSavedProgress || undefined,
-        } satisfies JalanLocationState,
-      })
-      setEditorClickedPoint(null)
-    },
-    [currentScene.id, historyStack, journeyStep, locationState, navigate]
-  )
-
   const handleGoBackStep = useCallback(() => {
     if (previousScene) {
       if (locationState?.resumedFromSavedProgress) {
@@ -162,6 +142,40 @@ export function Jalan() {
     locationState,
     navigate,
   ])
+
+  const handleSceneChange = useCallback(
+    (sceneId: string) => {
+      const valid = getJalanSceneById(sceneId)
+      const nextId = valid ? valid.id : START_JALAN_SCENE_ID
+      if (nextId === currentScene.id) return
+
+      // Tujuan = lokasi sebelumnya: mundur, jangan menambah riwayat
+      if (nextId === previousScene?.id) {
+        handleGoBackStep()
+        return
+      }
+
+      const nextHistory = [...historyStack, currentScene.id]
+      navigate(`/jalan?scene=${nextId}`, {
+        state: {
+          jalanHistory: nextHistory,
+          journeyStep: journeyStep + 1,
+          resumedFromSavedProgress:
+            locationState?.resumedFromSavedProgress || undefined,
+        } satisfies JalanLocationState,
+      })
+      setEditorClickedPoint(null)
+    },
+    [
+      currentScene.id,
+      previousScene,
+      handleGoBackStep,
+      historyStack,
+      journeyStep,
+      locationState,
+      navigate,
+    ]
+  )
 
   const handleToggleFullscreen = useCallback(async () => {
     try {
