@@ -1,16 +1,27 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut, ExternalLink, Search, AlertCircle, Save, X, Menu, X as CloseIcon, LayoutDashboard, MapPin, BarChart3, Check, ChevronDown, Upload, RotateCcw } from "lucide-react";
+import { LogOut, ExternalLink, Search, AlertCircle, Save, X, Menu, X as CloseIcon, LayoutDashboard, MapPin, BarChart3, Check, ChevronDown, Upload, RotateCcw, HelpCircle, Plus, Pencil, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { scenes } from "@/data/scenes";
 import { getSession, clearSession, logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { PhotoHotspot } from "@/data/scenes";
 import { jalanScenes, type JalanScene } from "@/data/jalan";
 import { getLocationFunction } from "@/data/locationFunctions";
+import { faqCategories } from "@/data/faq";
 
 type StatusType = "lengkap" | "belum-fungsi-utama" | "tanpa-panah";
-type MenuTab = "ringkasan" | "lokasi" | "statistik";
+type MenuTab = "ringkasan" | "lokasi" | "faq" | "statistik";
 type LokasiTab = "mulai-tur" | "jelajah-scene";
+type FaqCategory = "umum" | "caraPakai" | "fitur";
+
+interface AdminFaqItem {
+  id: number;
+  kategori: FaqCategory;
+  pertanyaan: string;
+  jawaban: string;
+  urutan: number;
+  aktif: boolean;
+}
 
 // Custom Dropdown Component
 interface CustomDropdownProps {
@@ -151,6 +162,19 @@ export function Admin() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  // State FAQ
+  const [faqList, setFaqList] = useState<AdminFaqItem[]>([]);
+  const [faqLoading, setFaqLoading] = useState(false);
+  const [faqPanelOpen, setFaqPanelOpen] = useState(false);
+  const [editingFaqId, setEditingFaqId] = useState<number | null>(null);
+  const [faqKategori, setFaqKategori] = useState<FaqCategory>("umum");
+  const [faqPertanyaan, setFaqPertanyaan] = useState("");
+  const [faqJawaban, setFaqJawaban] = useState("");
+  const [faqUrutan, setFaqUrutan] = useState<number>(1);
+  const [faqAktif, setFaqAktif] = useState(true);
+  const [faqSaving, setFaqSaving] = useState(false);
+  const [faqError, setFaqError] = useState<string | null>(null);
+
   // Dapatkan scenes berdasarkan tab lokasi
   const getModeScenes = () => {
     if (lokasiTab === "mulai-tur") {
@@ -212,6 +236,146 @@ export function Admin() {
 
     fetchMulaiTur();
   }, []);
+
+  const fetchFaqList = async () => {
+    setFaqLoading(true);
+    try {
+      const response = await fetch("/api/admin/faq", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const data: AdminFaqItem[] = await response.json();
+        setFaqList(data);
+      }
+    } catch (error) {
+      console.error("Gagal mengambil data FAQ:", error);
+    } finally {
+      setFaqLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "faq") {
+      fetchFaqList();
+    }
+  }, [activeTab]);
+
+  const openAddFaq = (defaultCategory: FaqCategory = "umum") => {
+    const inCategory = faqList.filter((item) => item.kategori === defaultCategory);
+    const nextUrutan = inCategory.length > 0 ? Math.max(...inCategory.map((i) => i.urutan)) + 1 : 1;
+    setEditingFaqId(null);
+    setFaqKategori(defaultCategory);
+    setFaqPertanyaan("");
+    setFaqJawaban("");
+    setFaqUrutan(nextUrutan);
+    setFaqAktif(true);
+    setFaqError(null);
+    setFaqPanelOpen(true);
+  };
+
+  const openEditFaq = (item: AdminFaqItem) => {
+    setEditingFaqId(item.id);
+    setFaqKategori(item.kategori);
+    setFaqPertanyaan(item.pertanyaan);
+    setFaqJawaban(item.jawaban);
+    setFaqUrutan(item.urutan);
+    setFaqAktif(item.aktif);
+    setFaqError(null);
+    setFaqPanelOpen(true);
+  };
+
+  const closeFaqPanel = () => {
+    setFaqPanelOpen(false);
+    setEditingFaqId(null);
+    setFaqError(null);
+  };
+
+  const handleSaveFaq = async () => {
+    if (!faqPertanyaan.trim() || !faqJawaban.trim()) {
+      const msg = "Pertanyaan dan jawaban wajib diisi";
+      setFaqError(msg);
+      showNotification("error", msg);
+      return;
+    }
+
+    setFaqSaving(true);
+    setFaqError(null);
+    try {
+      const url = editingFaqId ? `/api/admin/faq/${editingFaqId}` : "/api/admin/faq";
+      const method = editingFaqId ? "PUT" : "POST";
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          kategori: faqKategori,
+          pertanyaan: faqPertanyaan.trim(),
+          jawaban: faqJawaban.trim(),
+          urutan: Number(faqUrutan) || 1,
+          aktif: faqAktif,
+        }),
+      });
+
+      if (response.ok) {
+        await fetchFaqList();
+        closeFaqPanel();
+        showNotification("success", editingFaqId ? "FAQ berhasil diperbarui" : "FAQ berhasil ditambahkan");
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData.error || "Gagal menyimpan FAQ";
+        setFaqError(msg);
+        showNotification("error", msg);
+      }
+    } catch (error) {
+      const msg = "Gagal menyimpan FAQ: " + (error as Error).message;
+      setFaqError(msg);
+      showNotification("error", msg);
+    } finally {
+      setFaqSaving(false);
+    }
+  };
+
+  const handleDeleteFaq = async (item: AdminFaqItem) => {
+    if (!confirm(`Hapus pertanyaan "${item.pertanyaan}"?`)) return;
+
+    try {
+      const response = await fetch(`/api/admin/faq/${item.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (response.ok) {
+        await fetchFaqList();
+        showNotification("success", "FAQ berhasil dihapus");
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        showNotification("error", errData.error || "Gagal menghapus FAQ");
+      }
+    } catch (error) {
+      console.error("Gagal menghapus FAQ:", error);
+      showNotification("error", "Gagal menghapus FAQ");
+    }
+  };
+
+  const handleMoveFaq = async (item: AdminFaqItem, arah: "naik" | "turun") => {
+    try {
+      const response = await fetch(`/api/admin/faq/${item.id}/urutan`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ arah }),
+      });
+      if (response.ok) {
+        await fetchFaqList();
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        showNotification("error", errData.error || "Gagal mengubah urutan FAQ");
+      }
+    } catch (error) {
+      console.error("Gagal mengubah urutan FAQ:", error);
+      showNotification("error", "Gagal mengubah urutan FAQ");
+    }
+  };
 
 
 
@@ -334,12 +498,7 @@ export function Admin() {
     }
   };
 
-  const handleCloseEdit = () => {
-    if (unsavedChanges) {
-      if (!confirm("Anda memiliki perubahan yang belum disimpan. Lanjutkan?")) {
-        return;
-      }
-    }
+  const resetEditState = () => {
     setEditMode(false);
     setSelectedSceneId(null);
     setNama("");
@@ -350,7 +509,19 @@ export function Admin() {
     setUnsavedChanges(false);
     setUploadedPhotoPreview(null);
     setSelectedFile(null);
-    setPhotoPreviewUrl(null);
+    setPhotoPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
+  const handleCloseEdit = () => {
+    if (unsavedChanges) {
+      if (!confirm("Anda memiliki perubahan yang belum disimpan. Lanjutkan?")) {
+        return;
+      }
+    }
+    resetEditState();
   };
 
   const handleSaveMulaiTur = async () => {
@@ -397,7 +568,10 @@ export function Admin() {
 
     // Set selected file dan preview
     setSelectedFile(file);
-    setPhotoPreviewUrl(URL.createObjectURL(file));
+    setPhotoPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
   };
 
   const handleSavePhoto = async () => {
@@ -406,6 +580,7 @@ export function Admin() {
     setUploadingPhoto(true);
     const formData = new FormData();
     formData.append("foto", selectedFile);
+    formData.append("mode", currentTourMode);
 
     try {
       const response = await fetch(`/api/admin/scene-foto/${selectedSceneId}`, {
@@ -417,9 +592,12 @@ export function Admin() {
       if (response.ok) {
         const data = await response.json();
         setUploadedPhotoPreview(data.url);
-        setPhotoPreviewUrl(null);
+        setPhotoPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return null;
+        });
         setSelectedFile(null);
-        setUnsavedChanges(true);
+        setUnsavedChanges(false);
         showNotification("success", "Foto berhasil diganti");
 
         // Refresh scene info data untuk update thumbnail di daftar
@@ -433,6 +611,9 @@ export function Admin() {
           });
           setSceneInfoData(dataMap);
         }
+
+        // Tutup panel edit otomatis tanpa dialog konfirmasi
+        resetEditState();
       } else {
         const errorData = await response.json();
         showNotification("error", errorData.error || "Gagal mengganti foto");
@@ -460,9 +641,23 @@ export function Admin() {
 
       if (response.ok) {
         const scene = modeScenes.find((s) => s.id === selectedSceneId);
+        // Set preview to original thumb from scene data
         setUploadedPhotoPreview(scene?.thumb || null);
+        setPhotoPreviewUrl(null);
         setUnsavedChanges(true);
         showNotification("success", "Foto dikembalikan ke asli");
+
+        // Refresh scene info data
+        const newSceneInfo = await fetch("/api/scene-info");
+        if (newSceneInfo.ok) {
+          const data = await newSceneInfo.json();
+          const dataMap: Record<string, any> = {};
+          data.forEach((item: any) => {
+            const key = item.mode ? `${item.scene_id}-${item.mode}` : item.scene_id;
+            dataMap[key] = item;
+          });
+          setSceneInfoData(dataMap);
+        }
       } else {
         showNotification("error", "Gagal mengembalikan foto");
       }
@@ -978,6 +1173,116 @@ export function Admin() {
           </div>
         );
 
+      case "faq":
+        return (
+          <div className="space-y-6">
+            <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-[#0b1f3f]">Kelola FAQ Halaman Utama</h2>
+                <p className="text-sm text-gray-600">Tambah, edit, urutkan, atau nonaktifkan pertanyaan per kategori.</p>
+              </div>
+              <button
+                onClick={() => openAddFaq("umum")}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium self-start sm:self-auto"
+              >
+                <Plus size={16} />
+                <span>Tambah FAQ</span>
+              </button>
+            </div>
+
+            {faqLoading ? (
+              <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-600 shadow-sm">
+                Memuat data FAQ...
+              </div>
+            ) : (
+              (["umum", "caraPakai", "fitur"] as FaqCategory[]).map((catKey) => {
+                const items = faqList.filter((item) => item.kategori === catKey);
+                return (
+                  <div key={catKey} className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                      <h3 className="font-bold text-[#0b1f3f]">
+                        {faqCategories[catKey]}
+                        <span className="ml-2 text-xs font-normal text-gray-500">({items.length} item)</span>
+                      </h3>
+                      <button
+                        onClick={() => openAddFaq(catKey)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 transition text-xs font-medium"
+                      >
+                        <Plus size={14} />
+                        <span>Tambah</span>
+                      </button>
+                    </div>
+
+                    {items.length === 0 ? (
+                      <div className="p-6 text-sm text-gray-500 text-center">
+                        Belum ada pertanyaan di kategori ini.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-100">
+                        {items.map((item, idx) => (
+                          <div key={item.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-gray-50">
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-semibold text-gray-500">#{item.urutan}</span>
+                                <span className="font-medium text-gray-900">{item.pertanyaan}</span>
+                                <span
+                                  className={cn(
+                                    "px-2 py-0.5 rounded-full text-xs font-medium",
+                                    item.aktif
+                                      ? "bg-green-100 text-green-700"
+                                      : "bg-gray-200 text-gray-600"
+                                  )}
+                                >
+                                  {item.aktif ? "Aktif" : "Nonaktif"}
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 line-clamp-2">{item.jawaban}</p>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                onClick={() => handleMoveFaq(item, "naik")}
+                                disabled={idx === 0}
+                                title="Naikkan urutan"
+                                className="p-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                              >
+                                <ArrowUp size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleMoveFaq(item, "turun")}
+                                disabled={idx === items.length - 1}
+                                title="Turunkan urutan"
+                                className="p-2 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                              >
+                                <ArrowDown size={15} />
+                              </button>
+                              <button
+                                onClick={() => openEditFaq(item)}
+                                title="Edit FAQ"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-xs font-medium"
+                              >
+                                <Pencil size={14} />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                onClick={() => handleDeleteFaq(item)}
+                                title="Hapus FAQ"
+                                className="p-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        );
+
       case "statistik":
         return (
           <div className="space-y-6">
@@ -1120,6 +1425,18 @@ export function Admin() {
               <span>Lokasi</span>
             </button>
             <button
+              onClick={() => setActiveTab("faq")}
+              className={cn(
+                "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition",
+                activeTab === "faq"
+                  ? "bg-[#FFC107] text-[#0b1f3f] font-medium"
+                  : "text-white/80 hover:bg-white/10"
+              )}
+            >
+              <HelpCircle size={18} />
+              <span>FAQ</span>
+            </button>
+            <button
               onClick={() => setActiveTab("statistik")}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition",
@@ -1189,6 +1506,120 @@ export function Admin() {
           >
             {notification.message}
           </div>
+        )}
+
+        {/* Slide-in Panel FAQ */}
+        {faqPanelOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+              onClick={closeFaqPanel}
+            />
+            <div className="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-white shadow-2xl overflow-y-auto flex flex-col">
+              <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+                <h3 className="text-xl font-bold text-[#0b1f3f]">
+                  {editingFaqId ? "Edit FAQ" : "Tambah FAQ"}
+                </h3>
+                <button
+                  onClick={closeFaqPanel}
+                  className="text-gray-400 hover:text-gray-600 transition"
+                >
+                  <X size={24} />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5 flex-1">
+                {faqError && (
+                  <div className="flex items-start gap-2 text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm">
+                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                    <span>{faqError}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">Kategori</label>
+                  <CustomDropdown
+                    value={faqKategori}
+                    onChange={(v) => setFaqKategori(v as FaqCategory)}
+                    options={[
+                      { value: "umum", label: faqCategories.umum },
+                      { value: "caraPakai", label: faqCategories.caraPakai },
+                      { value: "fitur", label: faqCategories.fitur },
+                    ]}
+                    placeholder="Pilih kategori"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">Pertanyaan</label>
+                  <input
+                    type="text"
+                    value={faqPertanyaan}
+                    onChange={(e) => setFaqPertanyaan(e.target.value)}
+                    placeholder="Tulis pertanyaan..."
+                    maxLength={500}
+                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFC107]"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{faqPertanyaan.length}/500</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2 text-gray-700">Jawaban</label>
+                  <textarea
+                    rows={5}
+                    value={faqJawaban}
+                    onChange={(e) => setFaqJawaban(e.target.value)}
+                    placeholder="Tulis jawaban (teks biasa)..."
+                    maxLength={5000}
+                    className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-[#FFC107]"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{faqJawaban.length}/5000</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2 text-gray-700">Urutan</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={9999}
+                      value={faqUrutan}
+                      onChange={(e) => setFaqUrutan(Number(e.target.value) || 1)}
+                      className="w-full border border-gray-300 rounded-lg px-4 py-2 text-gray-900 focus:outline-none focus:border-[#FFC107]"
+                    />
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={faqAktif}
+                        onChange={(e) => setFaqAktif(e.target.checked)}
+                        className="size-4 rounded border-gray-300 text-[#FFC107] focus:ring-[#FFC107]"
+                      />
+                      <span className="text-sm font-medium text-gray-700">Tampilkan (Aktif)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4 flex items-center justify-end gap-3">
+                <button
+                  onClick={closeFaqPanel}
+                  className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition text-sm"
+                >
+                  Batal
+                </button>
+                <button
+                  onClick={handleSaveFaq}
+                  disabled={faqSaving}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFC107] text-[#0b1f3f] hover:bg-[#FFD54F] transition text-sm font-medium disabled:opacity-50"
+                >
+                  <Save size={16} />
+                  <span>{faqSaving ? "Menyimpan..." : "Simpan"}</span>
+                </button>
+              </div>
+            </div>
+          </>
         )}
 
         {/* Slide-in Edit Panel */}

@@ -42,6 +42,7 @@ interface PhotoViewerProps {
   onEditorClick?: (x: number, y: number) => void
   isEditorMode?: boolean
   customImage?: string // Foto pengganti dari database
+  waiting?: boolean
 }
 
 interface EdgeIndicator {
@@ -53,11 +54,7 @@ interface EdgeIndicator {
   y: number
 }
 
-// Dihitung sekali per foto, bukan setiap render, agar gambar tidak dimuat ulang
-function bustCache(url: string) {
-  if (url.startsWith("data:") || url.startsWith("blob:")) return url
-  return `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`
-}
+const TRANSITION_CLEANUP_MS = 650
 
 export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
   (
@@ -72,6 +69,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       onEditorClick,
       isEditorMode = false,
       customImage,
+      waiting = false,
     },
     ref
   ) => {
@@ -87,7 +85,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
       scene: targetScene,
       markers: targetMarkers,
       image: customImage || targetScene.image,
-      src: bustCache(customImage || targetScene.image),
+      src: customImage || targetScene.image,
     })
     const { scene, markers } = shown
     const targetImage = customImage || targetScene.image
@@ -105,33 +103,49 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
     const pinchStartZoomRef = useRef(1)
 
     useEffect(() => {
-      if (!isPending) return
+      if (waiting || !isPending) return
 
       let cancelled = false
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
       const show = () => {
         if (cancelled) return
         cancelled = true
         setZoom(1)
         setPosition({ x: 0, y: 0 })
-        setOutgoingImage(targetImage === shown.image ? null : shown.src)
+        setOutgoingImage(
+          prefersReducedMotion || targetImage === shown.image ? null : shown.src
+        )
         setShown({
           scene: targetScene,
           markers: targetMarkers,
           image: targetImage,
-          src,
+          src: targetImage,
         })
       }
-      const src =
-        targetImage === shown.image ? shown.src : bustCache(targetImage)
+
       const img = new Image()
-      img.src = src
+      img.decoding = "async"
+      img.src = targetImage
       img.decode().then(show, show)
 
       return () => {
         cancelled = true
       }
       // targetMarkers sengaja tidak dipantau: selalu berganti bersama scene
-    }, [targetScene, targetImage, isPending])
+    }, [targetScene, targetImage, isPending, waiting, shown.image, shown.src, targetMarkers])
+
+    // Fallback pembersihan foto lama jika onAnimationEnd tidak terpanggil
+    useEffect(() => {
+      if (!outgoingImage) return
+      const timer = window.setTimeout(
+        () => setOutgoingImage(null),
+        TRANSITION_CLEANUP_MS
+      )
+      return () => window.clearTimeout(timer)
+    }, [outgoingImage])
 
     const handleImageLoad = useCallback(() => {
       setIsInitialLoading(false)
@@ -475,13 +489,17 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
             className="relative"
             style={transformStyle}
           >
-            {/* Foto lama tetap diam di bawah selama foto baru memudar masuk */}
+            {/* Foto lama membesar pelan di bawah foto baru */}
             {outgoingImage && (
               <img
+                key={outgoingImage}
                 src={outgoingImage}
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 max-w-none max-h-none object-cover"
+                className={cn(
+                  "pointer-events-none absolute inset-0 z-0 max-w-none max-h-none object-cover motion-reduce:animate-none",
+                  "animate-foto-lama-zoom-out"
+                )}
                 style={{ width: "100vw", height: "100dvh" }}
               />
             )}
@@ -497,109 +515,132 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
               onAnimationEnd={() => setOutgoingImage(null)}
               onClick={handlePhotoClick}
               className={cn(
-                "relative max-w-none max-h-none object-cover motion-reduce:animate-none",
-                outgoingImage && "animate-foto-masuk"
+                "relative z-[1] max-w-none max-h-none object-cover motion-reduce:animate-none",
+                outgoingImage && "animate-foto-baru-zoom-in"
               )}
               style={{ width: "100vw", height: "100dvh" }}
             />
 
             {/* Label / Chip Gedung */}
-            {markers.map((marker, index) => {
-              const targetTo = marker.to
-              const isClickable = Boolean(targetTo && targetTo !== scene.id)
-              const isInfo = marker.kind === "info"
-              const MarkerIcon = isInfo
-                ? Info
-                : marker.kind === "motor"
-                  ? Motorbike
-                  : Building2
-              return (
-                <div
-                  key={`${marker.label}-${index}`}
-                  aria-hidden={!showInformation}
-                  className={cn(
-                    "absolute z-10 transition-opacity duration-200 motion-reduce:transition-none",
-                    showInformation
-                      ? "opacity-100"
-                      : "pointer-events-none opacity-0"
-                  )}
-                  style={{
-                    left: `${marker.x}%`,
-                    top: `${marker.y}%`,
-                    transform: getMarkerTransform(marker.x),
-                  }}
-                >
-                  {isClickable && targetTo ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        pindah(targetTo)
-                      }}
-                      aria-label={`Pindah ke ${marker.label}`}
-                      disabled={!showInformation}
-                      className="animate-float-slow group flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
-                    >
-                      <MarkerIcon className="size-3.5 shrink-0 text-sky-300 group-hover:text-white sm:size-4" aria-hidden="true" />
-                      <span className="whitespace-nowrap">{marker.label}</span>
-                      <ArrowUpRight className="size-3.5 shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <div
-                      aria-label={`${isInfo ? "Informasi" : "Lokasi saat ini"}: ${marker.label}`}
-                      className={cn(
-                        "animate-float-slow flex items-center gap-2 rounded-full border bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md sm:px-3.5 sm:text-sm",
-                        isInfo ? "border-sky-300/45" : "border-amber-300/45"
-                      )}
-                    >
-                      <MarkerIcon
-                        className={cn(
-                          "size-3.5 shrink-0 sm:size-4",
-                          isInfo ? "text-sky-300" : "text-amber-400"
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className="whitespace-nowrap">{marker.label}</span>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-
-            {/* Hotspots Panah (mode default /tour) */}
-            {showHotspots &&
-              clampHotspotsMargin === undefined &&
-              scene.hotspots
-                .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
-                .map((hotspot, index) => {
-                const { width, height } = viewportSize
-                const screenX =
-                  width / 2 + position.x + (hotspot.x / 100 - 0.5) * width * zoom
-                const screenY =
-                  height / 2 + position.y + (hotspot.y / 100 - 0.5) * height * zoom
+            <div
+              key={`markers-${scene.id}`}
+              className={cn(
+                "pointer-events-none absolute inset-0 z-10 motion-reduce:animate-none",
+                outgoingImage && "animate-elemen-masuk"
+              )}
+            >
+              {markers.map((marker, index) => {
+                const targetTo = marker.to
+                const isClickable = Boolean(targetTo && targetTo !== scene.id)
+                const isInfo = marker.kind === "info"
+                const MarkerIcon = isInfo
+                  ? Info
+                  : marker.kind === "motor"
+                    ? Motorbike
+                    : Building2
                 return (
                   <div
-                    key={`${hotspot.to}-${index}`}
-                    className="absolute z-10"
-                    style={getHotspotStyle(hotspot)}
+                    key={`${marker.label}-${index}`}
+                    aria-hidden={!showInformation}
+                    className={cn(
+                      "pointer-events-auto absolute z-10 transition-opacity duration-200 motion-reduce:transition-none",
+                      showInformation
+                        ? "opacity-100"
+                        : "pointer-events-none opacity-0"
+                    )}
+                    style={{
+                      left: `${marker.x}%`,
+                      top: `${marker.y}%`,
+                      transform: getMarkerTransform(marker.x),
+                    }}
                   >
-                    <PhotoHotspotComponent
-                      hotspot={hotspot}
-                      isBackArrow={isBackArrowHotspot(hotspot)}
-                      labelPlacement={getLabelPlacement(screenX, screenY, hotspot)}
-                      showLabels={showInformation}
-                      sceneKey={scene.id}
-                      onClick={() => pindah(hotspot.to)}
-                    />
+                    {isClickable && targetTo ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          pindah(targetTo)
+                        }}
+                        aria-label={`Pindah ke ${marker.label}`}
+                        disabled={!showInformation}
+                        className="animate-float-slow group flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
+                      >
+                        <MarkerIcon className="size-3.5 shrink-0 text-sky-300 group-hover:text-white sm:size-4" aria-hidden="true" />
+                        <span className="whitespace-nowrap">{marker.label}</span>
+                        <ArrowUpRight className="size-3.5 shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <div
+                        aria-label={`${isInfo ? "Informasi" : "Lokasi saat ini"}: ${marker.label}`}
+                        className={cn(
+                          "animate-float-slow flex items-center gap-2 rounded-full border bg-slate-900/75 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md sm:px-3.5 sm:text-sm",
+                          isInfo ? "border-sky-300/45" : "border-amber-300/45"
+                        )}
+                      >
+                        <MarkerIcon
+                          className={cn(
+                            "size-3.5 shrink-0 sm:size-4",
+                            isInfo ? "text-sky-300" : "text-amber-400"
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="whitespace-nowrap">{marker.label}</span>
+                      </div>
+                    )}
                   </div>
                 )
               })}
+            </div>
+
+            {/* Hotspots Panah (mode default /tour) */}
+            {showHotspots &&
+              clampHotspotsMargin === undefined && (
+                <div
+                  key={`hotspots-${scene.id}`}
+                  className={cn(
+                    "pointer-events-none absolute inset-0 z-10 motion-reduce:animate-none",
+                    outgoingImage && "animate-elemen-masuk"
+                  )}
+                >
+                  {scene.hotspots
+                    .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
+                    .map((hotspot, index) => {
+                      const { width, height } = viewportSize
+                      const screenX =
+                        width / 2 + position.x + (hotspot.x / 100 - 0.5) * width * zoom
+                      const screenY =
+                        height / 2 + position.y + (hotspot.y / 100 - 0.5) * height * zoom
+                      return (
+                        <div
+                          key={`${hotspot.to}-${index}`}
+                          className="pointer-events-auto absolute z-10"
+                          style={getHotspotStyle(hotspot)}
+                        >
+                          <PhotoHotspotComponent
+                            hotspot={hotspot}
+                            isBackArrow={isBackArrowHotspot(hotspot)}
+                            labelPlacement={getLabelPlacement(screenX, screenY, hotspot)}
+                            showLabels={showInformation}
+                            sceneKey={scene.id}
+                            onClick={() => pindah(hotspot.to)}
+                          />
+                        </div>
+                      )
+                    })}
+                </div>
+              )}
           </div>
         </div>
 
         {/* Hotspots Panah dijepit ke area terlihat (mode /jalan, lapisan paling atas) */}
         {showHotspots && clampHotspotsMargin !== undefined && (
-          <div className="pointer-events-none fixed inset-0 z-30">
+          <div
+            key={`clamped-hotspots-${scene.id}`}
+            className={cn(
+              "pointer-events-none fixed inset-0 z-30 motion-reduce:animate-none",
+              outgoingImage && "animate-elemen-masuk"
+            )}
+          >
             {scene.hotspots
               .filter((hotspot) => Boolean(hotspot.to) || Boolean(hotspot.pending))
               .map((hotspot, index) => {

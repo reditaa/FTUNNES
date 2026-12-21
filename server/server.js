@@ -7,6 +7,7 @@ import path from "path";
 import authRoutes from "./routes/auth.js";
 import sceneRoutes from "./routes/scene.js";
 import kunjunganRoutes from "./routes/kunjungan.js";
+import { publicFaqRouter, adminFaqRouter } from "./routes/faq.js";
 
 dotenv.config();
 
@@ -17,13 +18,19 @@ const PORT = process.env.PORT || 3001;
 app.use(helmet());
 
 // Body parser dengan batas ukuran
-app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ limit: "1mb", extended: true }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ limit: "10mb", extended: true }));
 app.use(cookieParser());
 
 // Static files untuk uploaded photos
 const uploadsDir = path.join(process.cwd(), "../public/uploaded-photos");
 app.use("/uploaded-photos", express.static(uploadsDir));
+
+// Static files untuk tour dan jalan
+const tourDir = path.join(process.cwd(), "../public/tour");
+const jalanDir = path.join(process.cwd(), "../public/jalan");
+app.use("/tour", express.static(tourDir));
+app.use("/jalan", express.static(jalanDir));
 
 // CORS
 const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
@@ -54,12 +61,14 @@ const authLimiter = rateLimit({
 
 // Routes
 app.use("/api/admin/login", authLimiter, authRoutes);
+app.use("/api/admin/faq", limiter, adminFaqRouter);
 app.use("/api/admin", authRoutes);
 app.use("/api/scene-info", limiter, sceneRoutes);
 app.use("/api/kunjungan", limiter, kunjunganRoutes);
+app.use("/api/faq", limiter, publicFaqRouter);
 
 // Error handler
-app.use((err, req, res) => {
+app.use((err, req, res, _next) => {
   console.error("Error server:", err);
   res.status(500).json({ error: "Terjadi kesalahan server" });
 });

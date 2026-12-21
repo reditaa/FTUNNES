@@ -1084,5 +1084,45 @@
         "auto": true
       }
     ]
+  },
+  {
+    "type": "photo",
+    "id": "loketakademik",
+    "name": "Loket Akademik",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/loketakademik.jpg",
+    "thumb": "/tour/thumbs/loketakademik.jpg",
+    "width": 2560,
+    "height": 1707,
+    "hotspots": [
+      {
+        "to": "gddekanat",
+        "label": "Kembali ke Dekanat Fakultas Teknik",
+        "x": 50,
+        "y": 82,
+        "rotate": 180
+      }
+    ]
+  },
+  {
+    "type": "photo",
+    "id": "loketusdmk-keuangan",
+    "name": "Loket USDMK & Keuangan",
+    "group": "Gedung",
+    "description": "",
+    "image": "/tour/loketusdmk-keuangan.jpg",
+    "thumb": "/tour/thumbs/loketusdmk-keuangan.jpg",
+    "width": 2560,
+    "height": 1707,
+    "hotspots": [
+      {
+        "to": "gddekanat",
+        "label": "Kembali ke Dekanat Fakultas Teknik",
+        "x": 50,
+        "y": 82,
+        "rotate": 180
+      }
+    ]
   }
 ]

@@ -18,6 +18,10 @@ export const faqData = {
       question: "Bisa dibuka di HP?",
       answer: "Bisa, di HP maupun komputer.",
     },
+    {
+      question: "Bagaimana agar tampilan di HP lebih lengkap dan tidak terpotong?",
+      answer: "Untuk pengalaman terbaik di HP, aktifkan mode desktop di browser dan putar layar ke posisi landscape (mendatar). Dengan begitu, foto lokasi dan informasi terlihat lebih luas. Di Chrome, ketuk menu titik tiga (⋮), lalu pilih Situs desktop.",
+    },
   ],
   caraPakai: [
     {

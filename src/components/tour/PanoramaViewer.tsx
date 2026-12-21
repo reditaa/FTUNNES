@@ -12,7 +12,12 @@ interface PanoramaSphereProps {
 }
 
 function PanoramaSphere({ imageUrl, onLoad }: PanoramaSphereProps) {
-  const texture = useTexture(imageUrl)
+  // Add cache-busting parameter
+  const dailyTimestamp = Math.floor(Date.now() / (24 * 60 * 60 * 1000))
+  const separator = imageUrl.includes('?') ? '&' : '?'
+  const imageUrlWithCache = `${imageUrl}${separator}v=${dailyTimestamp}`
+
+  const texture = useTexture(imageUrlWithCache)
   const { gl } = useThree()
   const configuredRef = useRef(false)
 
@@ -214,8 +219,13 @@ export const PanoramaViewer = forwardRef<PanoramaViewerRef, PanoramaViewerProps>
       toPreload.forEach((sceneId) => {
         const scene = scenes.find((s) => s.id === sceneId)
         if (scene && scene.image && !textureCache.current.has(scene.image)) {
+          // Add cache-busting parameter
+          const dailyTimestamp = Math.floor(Date.now() / (24 * 60 * 60 * 1000))
+          const separator = scene.image.includes('?') ? '&' : '?'
+          const imageUrl = `${scene.image}${separator}v=${dailyTimestamp}`
+
           const loader = new THREE.TextureLoader()
-          loader.load(scene.image, (texture) => {
+          loader.load(imageUrl, (texture) => {
             texture.colorSpace = SRGBColorSpace
             textureCache.current.set(scene.image, texture)
 

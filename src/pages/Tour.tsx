@@ -11,6 +11,7 @@ import { usePetaPopup } from "@/components/ui/use-peta-popup"
 import { petaTeks } from "@/data/petaTeks"
 import { cn } from "@/lib/utils"
 import { recordVisit } from "@/lib/auth"
+import { useSceneInfo } from "@/hooks/useSceneInfo"
 
 export function Tour() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -33,6 +34,10 @@ export function Tour() {
 
   const currentScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
   const isPhotoScene = currentScene.type === "photo"
+
+  // Get scene info from database for custom image
+  const { sceneInfo, isLoading } = useSceneInfo(currentScene.id, "tour")
+  const customImage = sceneInfo?.foto_path || null
 
   // Group scenes by group
   const groupedScenes = scenes.reduce((acc, scene) => {
@@ -150,6 +155,8 @@ export function Tour() {
           enableInstructions={false}
           onEditorClick={isEditorMode ? handleEditorClick : undefined}
           isEditorMode={isEditorMode}
+          waiting={isLoading}
+          customImage={customImage || undefined}
         />
       ) : (
         <PanoramaViewer
@@ -174,6 +181,7 @@ export function Tour() {
           <div className="min-w-0">
             <SceneNamePanel
               sceneId={currentScene.id}
+              mode="tour"
               defaultName={currentScene.name}
               className="truncate text-base font-bold text-white drop-shadow-lg sm:text-2xl"
             />

@@ -12,15 +12,97 @@ import { z } from "zod";
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "rahasia-default";
 const COOKIE_MAX_AGE = 2 * 60 * 60 * 1000; // 2 jam
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
+const UPLOAD_URL_PREFIX = "/uploaded-photos/";
+const UPLOADS_DIR = path.resolve(process.cwd(), "../public/uploaded-photos");
+const UPLOAD_THUMBS_DIR = path.resolve(UPLOADS_DIR, "thumbs");
+const ALLOWED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+function isValidImageBuffer(buffer) {
+  if (!buffer || buffer.length < 4) return false;
+  const header = buffer.subarray(0, 4).toString("hex");
+  if (header.startsWith("ffd8ff")) return true; // JPEG
+  if (header === "89504e47") return true; // PNG
+  if (header.startsWith("52494646") && buffer.length >= 12) {
+    return buffer.subarray(8, 12).toString("ascii") === "WEBP";
+  }
+  return false;
+}
+
+function resolveUploadPath(fotoUrl) {
+  if (typeof fotoUrl !== "string" || !fotoUrl.startsWith(UPLOAD_URL_PREFIX)) {
+    return null;
+  }
+  const cleanUrl = fotoUrl.split("?")[0];
+  const relPath = cleanUrl.slice(UPLOAD_URL_PREFIX.length);
+  if (!relPath || relPath.includes("\0") || relPath.includes("/") || relPath.includes("\\")) {
+    return null;
+  }
+  const resolved = path.resolve(UPLOADS_DIR, relPath);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
+function resolveUploadThumbPath(mainFilePath) {
+  if (!mainFilePath) return null;
+  const thumbName = `thumb-${path.basename(mainFilePath)}`;
+  const resolved = path.resolve(UPLOAD_THUMBS_DIR, thumbName);
+  if (!resolved.startsWith(UPLOAD_THUMBS_DIR + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
+async function safeUnlink(filePath) {
+  if (!filePath) return;
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (err) {
+    if (err.code !== "ENOENT") {
+      console.error("Gagal menghapus file lama:", filePath, err);
+    }
+  }
+}
+
+async function deleteOldUploadedPhotoIfUnused(connection, oldFotoPath, newFotoPath) {
+  if (!oldFotoPath || oldFotoPath === newFotoPath) return;
+  const oldFilePath = resolveUploadPath(oldFotoPath);
+  if (!oldFilePath) return;
+
+  const [refs] = await connection.query(
+    "SELECT COUNT(*) AS total FROM scene_info WHERE foto_path = ?",
+    [oldFotoPath]
+  );
+  if (refs[0]?.total > 0) return;
+
+  await safeUnlink(oldFilePath);
+  await safeUnlink(resolveUploadThumbPath(oldFilePath));
+
+  const oldFilename = path.basename(oldFilePath);
+  await connection.query("DELETE FROM uploaded_photos WHERE stored_filename = ?", [oldFilename]);
+}
+
+function handleSinglePhotoUpload(multerInstance) {
+  return (req, res, next) => {
+    multerInstance.single("foto")(req, res, (err) => {
+      if (!err) return next();
+      if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({ error: "Ukuran file maksimal 10 MB" });
+      }
+      return res.status(400).json({ error: err.message || "File tidak valid" });
+    });
+  };
+}
 
 // Konfigurasi multer untuk upload foto
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadsDir = path.join(process.cwd(), "../public/uploaded-photos");
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
-    cb(null, uploadsDir);
+    cb(null, UPLOADS_DIR);
   },
   filename: (req, file, cb) => {
     // Generate nama file unik dengan timestamp dan random string
@@ -34,12 +116,10 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB
+    fileSize: MAX_UPLOAD_SIZE,
   },
   fileFilter: (req, file, cb) => {
-    // Hanya izinkan JPG, PNG, WebP
-    const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-    if (allowedTypes.includes(file.mimetype)) {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       cb(null, true);
     } else {
       cb(new Error("Hanya file JPG, PNG, atau WebP yang diperbolehkan"), false);
@@ -47,17 +127,24 @@ const upload = multer({
   },
 });
 
-// Konfigurasi multer untuk temporary file (untuk ganti foto tour)
+// Konfigurasi multer untuk temporary file (untuk ganti foto scene)
 const tempStorage = multer.memoryStorage();
 const tempUpload = multer({
   storage: tempStorage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10 MB
+    fileSize: MAX_UPLOAD_SIZE,
+  },
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Hanya file JPG, PNG, atau WebP yang diperbolehkan"), false);
+    }
   },
 });
 
 // Middleware autentikasi admin
-const authMiddleware = (req, res, next) => {
+export const authMiddleware = (req, res, next) => {
   try {
     const token = req.cookies.auth_token;
 
@@ -239,81 +326,91 @@ router.put("/scene-info/:id", authMiddleware, async (req, res) => {
 });
 
 // POST /api/admin/scene-info/:id/upload-foto (admin)
-router.post("/scene-info/:id/upload-foto", authMiddleware, upload.single("foto"), async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { mode } = req.body;
+router.post(
+  "/scene-info/:id/upload-foto",
+  authMiddleware,
+  handleSinglePhotoUpload(upload),
+  async (req, res) => {
+    let savedThumbPath = null;
+    try {
+      const { id } = req.params;
+      const { mode } = req.body;
 
-    if (!req.file) {
-      return res.status(400).json({ error: "Tidak ada file yang diunggah" });
+      if (!req.file) {
+        return res.status(400).json({ error: "Tidak ada file yang diunggah" });
+      }
+
+      const sceneMode = mode || "tour";
+      if (!["jalan", "tour"].includes(sceneMode) || !/^[a-zA-Z0-9_-]+$/.test(id)) {
+        await safeUnlink(req.file.path);
+        return res.status(400).json({ error: "Mode atau ID scene tidak valid" });
+      }
+
+      if (!fs.existsSync(UPLOAD_THUMBS_DIR)) {
+        fs.mkdirSync(UPLOAD_THUMBS_DIR, { recursive: true });
+      }
+
+      const thumbnailFilename = `thumb-${req.file.filename}`;
+      savedThumbPath = path.join(UPLOAD_THUMBS_DIR, thumbnailFilename);
+
+      await sharp(req.file.path)
+        .resize(300, 200, { fit: "cover" })
+        .jpeg({ quality: 80 })
+        .toFile(savedThumbPath);
+
+      const newFotoPath = `${UPLOAD_URL_PREFIX}${req.file.filename}`;
+      const connection = await pool.getConnection();
+      let oldFotoPath = null;
+
+      try {
+        const [existing] = await connection.query(
+          "SELECT id, foto_path FROM scene_info WHERE scene_id = ? AND mode = ?",
+          [id, sceneMode]
+        );
+        oldFotoPath = existing[0]?.foto_path || null;
+
+        await connection.beginTransaction();
+
+        await connection.query(
+          `INSERT INTO uploaded_photos (scene_id, mode, original_filename, stored_filename, thumbnail_filename, file_size, mime_type)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [id, sceneMode, req.file.originalname, req.file.filename, thumbnailFilename, req.file.size, req.file.mimetype]
+        );
+
+        if (existing.length === 0) {
+          await connection.query(
+            "INSERT INTO scene_info (scene_id, mode, foto_path) VALUES (?, ?, ?)",
+            [id, sceneMode, newFotoPath]
+          );
+        } else {
+          await connection.query(
+            "UPDATE scene_info SET foto_path = ? WHERE scene_id = ? AND mode = ?",
+            [newFotoPath, id, sceneMode]
+          );
+        }
+
+        await connection.commit();
+        await deleteOldUploadedPhotoIfUnused(connection, oldFotoPath, newFotoPath);
+      } catch (dbErr) {
+        await connection.rollback().catch(() => {});
+        throw dbErr;
+      } finally {
+        connection.release();
+      }
+
+      res.json({
+        success: true,
+        foto_path: newFotoPath,
+        thumbnail_path: `/uploaded-photos/thumbs/${thumbnailFilename}`,
+      });
+    } catch (error) {
+      if (req.file?.path) await safeUnlink(req.file.path);
+      if (savedThumbPath) await safeUnlink(savedThumbPath);
+      console.error("Error upload foto:", error);
+      res.status(500).json({ error: "Terjadi kesalahan server" });
     }
-
-    // Validasi mode
-    const sceneMode = mode || "tour";
-    if (!["jalan", "tour"].includes(sceneMode)) {
-      fs.unlinkSync(req.file.path);
-      return res.status(400).json({ error: "Mode tidak valid" });
-    }
-
-    // Buat thumbnail
-    const uploadsDir = path.join(process.cwd(), "../public/uploaded-photos");
-    const thumbsDir = path.join(uploadsDir, "thumbs");
-    if (!fs.existsSync(thumbsDir)) {
-      fs.mkdirSync(thumbsDir, { recursive: true });
-    }
-
-    const thumbnailFilename = `thumb-${req.file.filename}`;
-    const thumbnailPath = path.join(thumbsDir, thumbnailFilename);
-
-    await sharp(req.file.path)
-      .resize(300, 200, { fit: "cover" })
-      .jpeg({ quality: 80 })
-      .toFile(thumbnailPath);
-
-    // Simpan ke database
-    const connection = await pool.getConnection();
-
-    // Simpan ke tabel uploaded_photos
-    await connection.query(
-      `INSERT INTO uploaded_photos (scene_id, mode, original_filename, stored_filename, thumbnail_filename, file_size, mime_type)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [id, sceneMode, req.file.originalname, req.file.filename, thumbnailFilename, req.file.size, req.file.mimetype]
-    );
-
-    // Update scene_info dengan foto_path
-    const [existing] = await connection.query(
-      "SELECT id FROM scene_info WHERE scene_id = ? AND mode = ?",
-      [id, sceneMode]
-    );
-
-    if (existing.length === 0) {
-      await connection.query(
-        "INSERT INTO scene_info (scene_id, mode, foto_path) VALUES (?, ?, ?)",
-        [id, sceneMode, `/uploaded-photos/${req.file.filename}`]
-      );
-    } else {
-      await connection.query(
-        "UPDATE scene_info SET foto_path = ? WHERE scene_id = ? AND mode = ?",
-        [`/uploaded-photos/${req.file.filename}`, id, sceneMode]
-      );
-    }
-
-    connection.release();
-
-    res.json({
-      success: true,
-      foto_path: `/uploaded-photos/${req.file.filename}`,
-      thumbnail_path: `/uploaded-photos/thumbs/${thumbnailFilename}`,
-    });
-  } catch (error) {
-    // Hapus file jika terjadi error
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
-    console.error("Error upload foto:", error);
-    res.status(500).json({ error: "Terjadi kesalahan server" });
   }
-});
+);
 
 // POST /api/admin/scene-info/:id/restore-foto (admin)
 router.post("/scene-info/:id/restore-foto", authMiddleware, async (req, res) => {
@@ -322,16 +419,27 @@ router.post("/scene-info/:id/restore-foto", authMiddleware, async (req, res) => 
     const { mode } = req.body;
 
     const sceneMode = mode || "tour";
+    if (!["jalan", "tour"].includes(sceneMode)) {
+      return res.status(400).json({ error: "Mode tidak valid" });
+    }
 
     const connection = await pool.getConnection();
+    try {
+      const [existing] = await connection.query(
+        "SELECT foto_path FROM scene_info WHERE scene_id = ? AND mode = ?",
+        [id, sceneMode]
+      );
+      const oldFotoPath = existing[0]?.foto_path || null;
 
-    // Update scene_info untuk menghapus foto_path (restore ke foto asli)
-    await connection.query(
-      "UPDATE scene_info SET foto_path = NULL WHERE scene_id = ? AND mode = ?",
-      [id, sceneMode]
-    );
+      await connection.query(
+        "UPDATE scene_info SET foto_path = NULL WHERE scene_id = ? AND mode = ?",
+        [id, sceneMode]
+      );
 
-    connection.release();
+      await deleteOldUploadedPhotoIfUnused(connection, oldFotoPath, null);
+    } finally {
+      connection.release();
+    }
 
     res.json({ success: true });
   } catch (error) {
@@ -432,133 +540,144 @@ router.put("/pengaturan", authMiddleware, async (req, res) => {
   }
 });
 
-// PUT /api/admin/scene-foto/:id (admin) - Ganti foto scene di public/tour/
-router.put("/scene-foto/:id", authMiddleware, tempUpload.single("foto"), async (req, res) => {
-  try {
-    const { id } = req.params;
+// PUT /api/admin/scene-foto/:id (admin) - Ganti foto scene dengan nama unik di folder upload
+router.put(
+  "/scene-foto/:id",
+  authMiddleware,
+  handleSinglePhotoUpload(tempUpload),
+  async (req, res) => {
+    let savedNewFilePath = null;
+    let savedNewThumbPath = null;
 
-    if (!req.file) {
-      return res.status(400).json({ error: "Tidak ada file yang diunggah" });
-    }
-
-    // Validasi magic bytes (tipe file sebenarnya)
-    const buffer = req.file.buffer;
-    let isValidImage = false;
-
-    // Cek magic bytes
-    if (buffer.length >= 4) {
-      const header = buffer.subarray(0, 4).toString("hex");
-      // JPEG: FF D8 FF
-      if (header.startsWith("ffd8ff")) {
-        isValidImage = true;
-      }
-      // PNG: 89 50 4E 47
-      else if (header === "89504e47") {
-        isValidImage = true;
-      }
-      // WebP: 52 49 46 46 ... 57 45 42 50
-      else if (header.startsWith("52494646") && buffer.length >= 12) {
-        const webpHeader = buffer.subarray(8, 12).toString("ascii");
-        if (webpHeader === "WEBP") {
-          isValidImage = true;
-        }
-      }
-    }
-
-    if (!isValidImage) {
-      return res.status(400).json({ error: "Hanya file JPG, PNG, atau WebP yang diperbolehkan" });
-    }
-
-    // Cek apakah scene id ada di data
-    const connection = await pool.getConnection();
     try {
-      // Cek di generated scenes (baca dari file JSON)
+      const { id } = req.params;
+      const { mode } = req.body;
+
+      // 1. Validasi file baru (JPG/PNG/WebP, maks 10 MB) & input
+      if (!req.file) {
+        return res.status(400).json({ error: "Tidak ada file yang diunggah" });
+      }
+
+      const sceneMode = mode || "tour";
+      if (!["jalan", "tour"].includes(sceneMode)) {
+        return res.status(400).json({ error: "Mode tidak valid" });
+      }
+
+      if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+        return res.status(400).json({ error: "ID scene tidak valid" });
+      }
+
+      const buffer = req.file.buffer;
+      if (!isValidImageBuffer(buffer)) {
+        return res.status(400).json({ error: "Hanya file JPG, PNG, atau WebP yang diperbolehkan" });
+      }
+
+      try {
+        await sharp(buffer).metadata();
+      } catch {
+        return res.status(400).json({ error: "File gambar rusak atau tidak valid" });
+      }
+
+      // Cek apakah scene id ada di data
       const generatedScenesPath = path.join(process.cwd(), "../src/data/scenes.generated.json");
       if (!fs.existsSync(generatedScenesPath)) {
-        connection.release();
         return res.status(404).json({ error: "Scene tidak ditemukan" });
       }
 
       const generatedScenes = JSON.parse(fs.readFileSync(generatedScenesPath, "utf-8"));
       const sceneExists = generatedScenes.some((s) => s.id === id && s.type === "photo");
-
       if (!sceneExists) {
-        connection.release();
         return res.status(404).json({ error: "Scene tidak ditemukan" });
       }
 
-      // Path file tujuan
-      const tourDir = path.join(process.cwd(), "../public/tour");
-      const thumbsDir = path.join(tourDir, "thumbs");
-      const cadanganDir = path.join(tourDir, "cadangan");
+      const connection = await pool.getConnection();
+      try {
+        // 2. Ambil path foto lama dari database
+        const [existing] = await connection.query(
+          "SELECT id, foto_path FROM scene_info WHERE scene_id = ? AND mode = ?",
+          [id, sceneMode]
+        );
+        const oldFotoPath = existing[0]?.foto_path || null;
 
-      // Buat folder jika belum ada
-      if (!fs.existsSync(tourDir)) fs.mkdirSync(tourDir, { recursive: true });
-      if (!fs.existsSync(thumbsDir)) fs.mkdirSync(thumbsDir, { recursive: true });
-      if (!fs.existsSync(cadanganDir)) fs.mkdirSync(cadanganDir, { recursive: true });
+        // 3. Simpan foto baru dengan nama unik di folder upload
+        if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        if (!fs.existsSync(UPLOAD_THUMBS_DIR)) fs.mkdirSync(UPLOAD_THUMBS_DIR, { recursive: true });
 
-      const targetFilePath = path.join(tourDir, `${id}.jpg`);
-      const targetThumbPath = path.join(thumbsDir, `${id}.jpg`);
+        const uniqueFilename = `${id}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.jpg`;
+        const thumbFilename = `thumb-${uniqueFilename}`;
+        const targetFilePath = path.join(UPLOADS_DIR, uniqueFilename);
+        const targetThumbPath = path.join(UPLOAD_THUMBS_DIR, thumbFilename);
 
-      // Cadangkan foto lama jika ada
-      if (fs.existsSync(targetFilePath)) {
-        const timestamp = Date.now();
-        const cadanganPath = path.join(cadanganDir, `${id}-${timestamp}.jpg`);
-        fs.copyFileSync(targetFilePath, cadanganPath);
+        await sharp(buffer)
+          .rotate()
+          .resize(2560, null, {
+            withoutEnlargement: true,
+            fit: "inside",
+          })
+          .jpeg({ quality: 82 })
+          .toFile(targetFilePath);
+        savedNewFilePath = targetFilePath;
+
+        await sharp(buffer)
+          .rotate()
+          .resize(400, null, {
+            withoutEnlargement: true,
+            fit: "inside",
+          })
+          .jpeg({ quality: 82 })
+          .toFile(targetThumbPath);
+        savedNewThumbPath = targetThumbPath;
+
+        const newFotoPath = `${UPLOAD_URL_PREFIX}${uniqueFilename}`;
+        const newThumbUrl = `/uploaded-photos/thumbs/${thumbFilename}`;
+
+        // 4. Update database (transaksi)
+        await connection.beginTransaction();
+        try {
+          await connection.query(
+            `INSERT INTO uploaded_photos (scene_id, mode, original_filename, stored_filename, thumbnail_filename, file_size, mime_type)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [id, sceneMode, req.file.originalname, uniqueFilename, thumbFilename, req.file.size, "image/jpeg"]
+          );
+
+          if (existing.length === 0) {
+            await connection.query(
+              "INSERT INTO scene_info (scene_id, mode, foto_path) VALUES (?, ?, ?)",
+              [id, sceneMode, newFotoPath]
+            );
+          } else {
+            await connection.query(
+              "UPDATE scene_info SET foto_path = ? WHERE scene_id = ? AND mode = ?",
+              [newFotoPath, id, sceneMode]
+            );
+          }
+
+          await connection.commit();
+        } catch (dbError) {
+          await connection.rollback().catch(() => {});
+          throw dbError;
+        }
+
+        // 5. Hanya jika update berhasil, hapus file foto lama
+        await deleteOldUploadedPhotoIfUnused(connection, oldFotoPath, newFotoPath);
+
+        res.json({
+          success: true,
+          url: newFotoPath,
+          foto_path: newFotoPath,
+          thumbnail_url: newThumbUrl,
+        });
+      } finally {
+        connection.release();
       }
-
-      // Proses dengan sharp ke file temporary
-      const tempFilePath = path.join(tourDir, `${id}.tmp`);
-      const tempThumbPath = path.join(thumbsDir, `${id}.tmp`);
-
-      await sharp(buffer)
-        .rotate() // Ikuti EXIF orientation
-        .withMetadata() // Keep EXIF first for orientation
-        .resize(2560, null, {
-          maxWithoutEnlargement: true, // Jangan perbesar
-          fit: "inside",
-        })
-        .jpeg({ quality: 82 })
-        .toFile(tempFilePath);
-
-      // Buat thumbnail
-      await sharp(buffer)
-        .rotate()
-        .resize(400, null, {
-          maxWithoutEnlargement: true,
-          fit: "inside",
-        })
-        .jpeg({ quality: 82 })
-        .toFile(tempThumbPath);
-
-      // Rename atomik
-      fs.renameSync(tempFilePath, targetFilePath);
-      fs.renameSync(tempThumbPath, targetThumbPath);
-
-      // Hapus metadata EXIF dari file final (opsional, tapi sesuai permintaan)
-      await sharp(targetFilePath)
-        .rotate()
-        .withMetadata({}) // Hapus semua metadata termasuk GPS
-        .jpeg({ quality: 82 })
-        .toFile(tempFilePath);
-      fs.renameSync(tempFilePath, targetFilePath);
-
-      connection.release();
-
-      const timestamp = Date.now();
-      res.json({
-        success: true,
-        url: `/tour/${id}.jpg?v=${timestamp}`,
-        thumbnail_url: `/tour/thumbs/${id}.jpg?v=${timestamp}`,
-      });
-    } catch (dbError) {
-      connection.release();
-      throw dbError;
+    } catch (error) {
+      // Jika upload atau update DB gagal, hapus file baru yang telanjur tersimpan
+      await safeUnlink(savedNewFilePath);
+      await safeUnlink(savedNewThumbPath);
+      console.error("Error ganti foto scene:", error);
+      res.status(500).json({ error: "Terjadi kesalahan server" });
     }
-  } catch (error) {
-    console.error("Error ganti foto scene:", error);
-    res.status(500).json({ error: "Terjadi kesalahan server" });
   }
-});
+);
 
 export default router;

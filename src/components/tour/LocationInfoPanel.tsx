@@ -4,14 +4,16 @@ import { useSceneInfo } from "@/hooks/useSceneInfo"
 
 interface LocationInfoPanelProps {
   sceneId: string
+  mode?: string
   className?: string
 }
 
 export function LocationInfoPanel({
   sceneId,
+  mode,
   className,
 }: LocationInfoPanelProps) {
-  const { sceneInfo, isLoading } = useSceneInfo(sceneId)
+  const { sceneInfo, isLoading } = useSceneInfo(sceneId, mode)
 
   const purpose = sceneInfo?.fungsi_utama || getLocationFunction(sceneId) || null
 

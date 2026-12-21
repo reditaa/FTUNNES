@@ -304,6 +304,42 @@ export const jalanScenes: JalanScene[] = [
     markers: [
       { label: "Dekanat Fakultas Teknik", x: 47, y: 45 },
       { label: "Gedung E5", x: 82, y: 45, kind: "info" },
+      { to: "loketakademik", label: "Loket Akademik", x: 54, y: 78 },
+      { to: "loketusdmk-keuangan", label: "Loket USDMK & Keuangan", x: 10, y: 85 },
+    ],
+  }),
+
+  // I.1 Loket Akademik (di dalam Dekanat)
+  createJalanScene("loketakademik", {
+    name: "Loket Akademik",
+    hotspots: [
+      {
+        to: "gddekanat",
+        label: "Kembali ke Dekanat Fakultas Teknik",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+    ],
+    markers: [
+      { label: "Loket Akademik", x: 50, y: 35 },
+    ],
+  }),
+
+  // I.2 Loket USDMK & Keuangan (di dalam Dekanat)
+  createJalanScene("loketusdmk-keuangan", {
+    name: "Loket USDMK & Keuangan",
+    hotspots: [
+      {
+        to: "gddekanat",
+        label: "Kembali ke Dekanat Fakultas Teknik",
+        x: 50,
+        y: 82,
+        rotate: 180,
+      },
+    ],
+    markers: [
+      { label: "Loket USDMK & Keuangan", x: 50, y: 35 },
     ],
   }),
 

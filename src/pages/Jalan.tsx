@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
   ArrowLeft,
@@ -54,7 +54,7 @@ export function Jalan() {
   const currentScene = matchedScene ?? fallbackScene
 
   // Get scene info from database for custom image
-  const { sceneInfo } = useSceneInfo(currentScene.id, "jalan")
+  const { sceneInfo, isLoading } = useSceneInfo(currentScene.id, "jalan")
   const customImage = sceneInfo?.foto_path || null
 
   const locationState = location.state as JalanLocationState | null
@@ -223,7 +223,6 @@ export function Jalan() {
   return (
     <main className="fixed inset-0 h-dvh w-full overflow-hidden bg-slate-950">
       <PhotoViewer
-        key={currentScene.id}
         ref={photoRef}
         scene={currentScene}
         markers={currentScene.markers}
@@ -236,7 +235,7 @@ export function Jalan() {
             : undefined
         }
         isEditorMode={import.meta.env.DEV && isEditorMode}
-        customImage={customImage || undefined}
+        waiting={isLoading} customImage={customImage || undefined}
       />
 
       {/* Minimal HUD: Beranda button + Location Name + Zoom + Fullscreen */}

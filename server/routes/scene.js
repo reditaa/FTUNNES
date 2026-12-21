@@ -20,11 +20,15 @@ router.get("/", async (req, res) => {
     const [rows] = await connection.query(query, params);
     connection.release();
 
-    // Parse JSON fields
+    // Parse JSON fields (handle both string and object)
     const parsedRows = rows.map((row) => ({
       ...row,
-      hotspot_labels: row.hotspot_labels ? JSON.parse(row.hotspot_labels) : null,
-      marker_labels: row.marker_labels ? JSON.parse(row.marker_labels) : null,
+      hotspot_labels: row.hotspot_labels
+        ? (typeof row.hotspot_labels === 'string' ? JSON.parse(row.hotspot_labels) : row.hotspot_labels)
+        : null,
+      marker_labels: row.marker_labels
+        ? (typeof row.marker_labels === 'string' ? JSON.parse(row.marker_labels) : row.marker_labels)
+        : null,
     }));
 
     res.json(parsedRows);
@@ -57,12 +61,16 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "Scene tidak ditemukan" });
     }
 
-    // Parse JSON fields
+    // Parse JSON fields (handle both string and object)
     const row = rows[0];
     const parsedRow = {
       ...row,
-      hotspot_labels: row.hotspot_labels ? JSON.parse(row.hotspot_labels) : null,
-      marker_labels: row.marker_labels ? JSON.parse(row.marker_labels) : null,
+      hotspot_labels: row.hotspot_labels
+        ? (typeof row.hotspot_labels === 'string' ? JSON.parse(row.hotspot_labels) : row.hotspot_labels)
+        : null,
+      marker_labels: row.marker_labels
+        ? (typeof row.marker_labels === 'string' ? JSON.parse(row.marker_labels) : row.marker_labels)
+        : null,
     };
 
     res.json(parsedRow);
