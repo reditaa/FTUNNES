@@ -180,8 +180,8 @@ const updateSceneSchema = z.object({
   nama: z.string().max(255).nullable().optional(),
   deskripsi: z.string().max(1000).nullable().optional(),
   fungsi_utama: z.string().max(255).nullable().optional(),
-  hotspot_labels: z.record(z.string()).nullable().optional(),
-  marker_labels: z.record(z.string()).nullable().optional(),
+  hotspot_labels: z.record(z.string(), z.string()).nullable().optional(),
+  marker_labels: z.record(z.string(), z.string()).nullable().optional(),
 });
 
 // Validasi pengaturan
@@ -321,7 +321,7 @@ router.put("/scene-info/:id", authMiddleware, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     if (error.name === "ZodError") {
-      const errorDetails = error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
+      const errorDetails = (error.issues || []).map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
       return res.status(400).json({ error: "Data tidak valid", details: errorDetails });
     }
     console.error("Error update scene info:", error);

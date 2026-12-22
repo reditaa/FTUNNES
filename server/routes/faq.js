@@ -104,7 +104,7 @@ adminFaqRouter.post("/", authMiddleware, async (req, res) => {
   } catch (error) {
     if (error.name === "ZodError") {
       return res.status(400).json({
-        error: error.errors.map((e) => e.message).join(", "),
+        error: (error.issues || []).map((e) => e.message).join(", "),
       });
     }
     console.error("Error tambah FAQ:", error);
@@ -150,7 +150,7 @@ adminFaqRouter.put("/:id", authMiddleware, async (req, res) => {
   } catch (error) {
     if (error.name === "ZodError") {
       return res.status(400).json({
-        error: error.errors.map((e) => e.message).join(", "),
+        error: (error.issues || []).map((e) => e.message).join(", "),
       });
     }
     console.error("Error ubah FAQ:", error);
