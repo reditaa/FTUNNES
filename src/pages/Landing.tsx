@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Hero } from "@/components/landing/Hero"
 import { Navbar } from "@/components/landing/Navbar"
-import { Footer } from "@/components/landing/Footer"
+import { CTACards } from "@/components/landing/CTACards"
 import { FAQ } from "@/components/ui/faq-tabs"
 import { faqCategories, faqData as defaultFaqData } from "@/data/faq"
 
@@ -63,8 +63,8 @@ export function Landing() {
           categories={faqCategories}
           faqData={faqData}
         />
+        <CTACards />
       </main>
-      <Footer />
     </div>
   )
 }

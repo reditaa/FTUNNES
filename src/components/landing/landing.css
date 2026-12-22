@@ -288,4 +288,12 @@
   .landing-resume {
     transition: none;
   }
+
+  .landing-logo-position img {
+    transition: none;
+  }
+
+  header {
+    transition: none !important;
+  }
 }
