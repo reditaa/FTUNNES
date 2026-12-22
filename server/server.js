@@ -1,15 +1,13 @@
+import "dotenv/config";
 import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import dotenv from "dotenv";
 import path from "path";
 import authRoutes from "./routes/auth.js";
 import sceneRoutes from "./routes/scene.js";
 import kunjunganRoutes from "./routes/kunjungan.js";
 import { publicFaqRouter, adminFaqRouter } from "./routes/faq.js";
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -33,9 +31,14 @@ app.use("/tour", express.static(tourDir));
 app.use("/jalan", express.static(jalanDir));
 
 // CORS
-const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
+const corsOrigin = process.env.CORS_ORIGIN || (process.env.NODE_ENV === "production" ? "" : "http://localhost:5173");
+if (process.env.NODE_ENV === "production" && !corsOrigin) {
+  throw new Error("CORS_ORIGIN wajib diisi di environment produksi (server/.env)");
+}
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", corsOrigin);
+  if (corsOrigin) {
+    res.header("Access-Control-Allow-Origin", corsOrigin);
+  }
   res.header("Access-Control-Allow-Credentials", "true");
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");

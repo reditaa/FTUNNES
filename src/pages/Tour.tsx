@@ -411,7 +411,7 @@ export function Tour() {
       {import.meta.env.DEV && isEditorMode && editorClickedPoint && (
         <div className="pointer-events-none absolute top-4 right-4 z-50 rounded-2xl border-2 border-yellow-400 bg-yellow-400/20 p-4 text-yellow-300 backdrop-blur-md">
           <div className="pointer-events-auto mb-3 flex items-center justify-between gap-4">
-            <span className="font-bold">⚡ MODE EDITOR</span>
+            <span className="font-bold">MODE EDITOR</span>
             <button
               type="button"
               onClick={() => {

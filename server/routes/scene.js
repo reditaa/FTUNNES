@@ -71,7 +71,7 @@ router.get("/:id", async (req, res) => {
     connection.release();
 
     if (rows.length === 0) {
-      return res.status(404).json({ error: "Scene tidak ditemukan" });
+      return res.json(null);
     }
 
     // Parse JSON fields (handle both string and object)

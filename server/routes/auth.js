@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -10,7 +11,10 @@ import pool from "../db/config.js";
 import { z } from "zod";
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "rahasia-default";
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET wajib diisi di environment (server/.env)");
+}
 const COOKIE_MAX_AGE = 2 * 60 * 60 * 1000; // 2 jam
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 const UPLOAD_URL_PREFIX = "/uploaded-photos/";

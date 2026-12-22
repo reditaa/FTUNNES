@@ -2026,8 +2026,8 @@ export function Admin() {
                           {uploadingPhoto && (
                             <div className="text-sm text-gray-600">Memproses foto...</div>
                           )}
-                          <p className="text-xs text-yellow-600 bg-yellow-50 border border-yellow-200 rounded px-2 py-1">
-                            ⚠️ Pastikan plat nomor dan wajah sudah diburamkan sebelum mengunggah.
+                          <p className="text-xs text-yellow-700 bg-yellow-50 border border-yellow-200 rounded px-2 py-1">
+                            Perhatian: Pastikan plat nomor dan wajah sudah diburamkan sebelum mengunggah.
                           </p>
                           <p className="text-xs text-gray-500">JPG/PNG/WebP, maksimal 10 MB. Foto akan di-resize maksimal 2560px dan metadata akan dihapus.</p>
                         </>

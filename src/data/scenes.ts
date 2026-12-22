@@ -132,10 +132,10 @@ export function validateScenes(): void {
   })
 
   if (warnings.length > 0) {
-    console.warn("⚠️ Peringatan validasi scene:")
+    console.warn("Peringatan validasi scene:")
     warnings.forEach((w) => console.warn(`  - ${w}`))
   } else {
-    console.log("✅ Validasi scene lulus: semua scene terhubung dengan benar")
+    console.log("Validasi scene lulus: semua scene terhubung dengan benar")
   }
 }
 

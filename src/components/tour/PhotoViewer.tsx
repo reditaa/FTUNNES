@@ -563,7 +563,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                         }}
                         aria-label={`Pindah ke ${marker.label}`}
                         disabled={!showInformation}
-                        className="animate-float-slow group flex items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
+                        className="animate-float-slow group flex min-h-8 items-center gap-2 rounded-full border border-white/30 bg-slate-900/65 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-md transition hover:border-[#1e6fe8] hover:bg-[#1e6fe8]/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-3.5 sm:text-sm"
                       >
                         <MarkerIcon className="size-3.5 shrink-0 text-sky-300 group-hover:text-white sm:size-4" aria-hidden="true" />
                         <span className="whitespace-nowrap">{marker.label}</span>
@@ -743,7 +743,7 @@ export const PhotoViewer = forwardRef<PhotoViewerRef, PhotoViewerProps>(
                 aria-label="Tutup petunjuk"
                 tabIndex={showInformation ? undefined : -1}
                 disabled={!showInformation}
-                className="pointer-events-auto absolute right-2 top-2 flex size-7 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="pointer-events-auto absolute right-2 top-2 flex size-9 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
