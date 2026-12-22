@@ -56,8 +56,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    - Pastikan tabel `admin_users`, `scene_info`, `uploaded_photos`, `kunjungan`, `pengaturan`, dan `faq` sudah ada beserta datanya.
 
 2. **Folder Foto Upload (`public/uploaded-photos/`)**:
-   - Salin seluruh isi `public/uploaded-photos/` (termasuk subfolder `thumbs/`) ke folder `public/uploaded-photos/` di server produksi agar path `foto_path` di database tetap cocok.
-   - Pastikan user proses Node.js memiliki izin baca & tulis (`chmod 755` / `chown`) ke folder `public/uploaded-photos/`.
+   - **Lokasi yang dipakai server**: Backend (`server/server.js` dan `server/routes/auth.js`) membaca dan menulis foto unggahan admin ke `../public/uploaded-photos/` (relatif dari folder `server/`, yaitu `public/uploaded-photos/` di root proyek) dan menyajikannya di URL `/uploaded-photos`.
+   - **Penting saat deploy ulang agar foto admin tidak hilang/tertimpa**:
+     1. Di Nginx, arahkan rute `/uploaded-photos/` ke backend Node.js (`proxy_pass http://127.0.0.1:3001`) **atau** langsung ke folder permanen `public/uploaded-photos/` — **bukan** ke `dist/uploaded-photos/`.
+     2. Saat mengirim hasil `npm run build` (`dist/`) ke server produksi, **hapus/kecualikan `dist/uploaded-photos/`** sebelum menyalin `dist/` agar foto unggahan admin di server tidak pernah tertimpa.
+     3. Jangan pernah menimpa atau menghapus folder `public/uploaded-photos/` di server produksi ketika memperbarui kode (`git pull` / `rsync --exclude 'public/uploaded-photos'`).
+   - Pada deploy pertama kali, salin isi `public/uploaded-photos/` (termasuk subfolder `thumbs/`) dari lokal ke `public/uploaded-photos/` di server produksi dan pastikan user proses Node.js punya izin baca & tulis (`chmod 755` / `chown`).
 
 ---
 
