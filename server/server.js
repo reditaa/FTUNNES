@@ -49,12 +49,21 @@ app.use((req, res, next) => {
 });
 
 // Rate limiting
-const limiter = rateLimit({
+// Rate limiter untuk GET publik (scene-info dan FAQ)
+const publicGetLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 menit
-  max: 300, // 300 request per 15 menit
+  max: 3000, // 3000 request per 15 menit
   message: "Terlalu banyak permintaan, coba lagi nanti.",
 });
 
+// Rate limiter untuk POST kunjungan
+const kunjunganLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 menit
+  max: 1000, // 1000 request per 15 menit
+  message: "Terlalu banyak permintaan, coba lagi nanti.",
+});
+
+// Rate limiter untuk login admin (5 percobaan gagal)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 menit
   max: 5, // 5 percobaan gagal per 15 menit
@@ -64,11 +73,11 @@ const authLimiter = rateLimit({
 
 // Routes
 app.use("/api/admin/login", authLimiter, authRoutes);
-app.use("/api/admin/faq", limiter, adminFaqRouter);
+app.use("/api/admin/faq", publicGetLimiter, adminFaqRouter);
 app.use("/api/admin", authRoutes);
-app.use("/api/scene-info", limiter, sceneRoutes);
-app.use("/api/kunjungan", limiter, kunjunganRoutes);
-app.use("/api/faq", limiter, publicFaqRouter);
+app.use("/api/scene-info", publicGetLimiter, sceneRoutes);
+app.use("/api/kunjungan", kunjunganLimiter, kunjunganRoutes);
+app.use("/api/faq", publicGetLimiter, publicFaqRouter);
 
 // Error handler
 app.use((err, req, res, _next) => {

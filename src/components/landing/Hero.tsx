@@ -154,10 +154,10 @@ export function Hero() {
           </Link>
           <Link
             to="/tour"
-            aria-label="Jelajah Scene FT"
+            aria-label="Jelajah Lokasi FT"
             className="landing-cta landing-cta-secondary"
           >
-            <span>Jelajah Scene FT</span>
+            <span>Jelajah Lokasi FT</span>
           </Link>
         </nav>
 

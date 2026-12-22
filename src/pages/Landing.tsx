@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Hero } from "@/components/landing/Hero"
 import { Navbar } from "@/components/landing/Navbar"
 import { Footer } from "@/components/landing/Footer"
-import { FAQ, FAQUNNESCard } from "@/components/ui/faq-tabs"
+import { FAQ } from "@/components/ui/faq-tabs"
 import { faqCategories, faqData as defaultFaqData } from "@/data/faq"
 
 interface ApiFaqRow {
@@ -53,7 +53,7 @@ export function Landing() {
   }, [])
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#0b1f3f] via-[#051525] to-black text-white">
+    <div className="min-h-screen w-full bg-black text-white">
       <Navbar />
       <main>
         <Hero />
@@ -63,7 +63,6 @@ export function Landing() {
           categories={faqCategories}
           faqData={faqData}
         />
-        <FAQUNNESCard />
       </main>
       <Footer />
     </div>

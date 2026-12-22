@@ -27,6 +27,9 @@ dist-ssr
 foto-asli/
 foto-blur/
 
+# Uploaded photos folder (admin uploads)
+public/uploaded-photos/
+
 # Environment files
 .env
 .env.*

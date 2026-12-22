@@ -31,6 +31,8 @@ DB_PASSWORD=password_db_yang_kuat
 DB_NAME=nama_db_produksi
 
 # Wajib diisi string acak panjang (minimal 32 karakter). Server gagal start jika kosong.
+# PENTING: Server produksi harus menggunakan JWT_SECRET yang berbeda dari environment lokal.
+# Jangan pernah menyalin JWT_SECRET dari lokal ke produksi, dan jangan commit file .env.
 JWT_SECRET=ganti_dengan_random_hex_64_karakter
 
 # Wajib diisi origin domain produksi (tanpa slash di akhir).
@@ -61,6 +63,23 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
      1. Di Nginx, arahkan rute `/uploaded-photos/` ke backend Node.js (`proxy_pass http://127.0.0.1:3001`) **atau** langsung ke folder permanen `public/uploaded-photos/` — **bukan** ke `dist/uploaded-photos/`.
      2. Saat mengirim hasil `npm run build` (`dist/`) ke server produksi, **hapus/kecualikan `dist/uploaded-photos/`** sebelum menyalin `dist/` agar foto unggahan admin di server tidak pernah tertimpa.
      3. Jangan pernah menimpa atau menghapus folder `public/uploaded-photos/` di server produksi ketika memperbarui kode (`git pull` / `rsync --exclude 'public/uploaded-photos'`).
+   - **Mencegah foto terhapus saat `git pull`**:
+     - Folder `public/uploaded-photos/` sudah ditambahkan ke `.gitignore` sehingga tidak akan dilacak oleh Git. Namun, jika folder ini pernah di-commit sebelumnya, lakukan:
+       ```bash
+       git rm -r --cached public/uploaded-photos
+       git commit -m "Remove uploaded-photos from git tracking"
+       ```
+     - Di server produksi, sebelum melakukan `git pull`, pastikan backup folder:
+       ```bash
+       cp -r public/uploaded-photos public/uploaded-photos.backup
+       git pull
+       # Setelah git pull selesai, pastikan folder masih ada:
+       ls public/uploaded-photos
+       ```
+     - Jika `git pull` menghapus folder, restore dari backup:
+       ```bash
+       cp -r public/uploaded-photos.backup/* public/uploaded-photos/
+       ```
    - Pada deploy pertama kali, salin isi `public/uploaded-photos/` (termasuk subfolder `thumbs/`) dari lokal ke `public/uploaded-photos/` di server produksi dan pastikan user proses Node.js punya izin baca & tulis (`chmod 755` / `chown`).
 
 ---

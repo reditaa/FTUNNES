@@ -191,18 +191,22 @@ const FAQItem = ({ question, answer }: FAQItem) => {
 
 // UNNES Helpdesk Card Component
 export const FAQUNNESCard = () => (
-  <div className="mx-auto mt-8 max-w-3xl rounded-xl border border-[#FFC107]/30 bg-white/5 p-6 text-center">
-    <p className="mb-4 text-white/90">
-      Punya pertanyaan tentang layanan UNNES di luar virtual tour? Kunjungi Helpdesk UNNES.
-    </p>
-    <a
-      href="https://unnes.ac.id/helpdesk/"
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 rounded-lg bg-[#FFC107] px-6 py-3 font-semibold text-black transition hover:bg-[#FFD54F]"
-    >
-      <span>Buka Helpdesk UNNES</span>
-      <ExternalLink size={16} />
-    </a>
+  <div className="mx-auto mt-8 mb-12 max-w-3xl rounded-xl border border-[#FFC107]/20 bg-black p-6 text-center relative overflow-hidden">
+    {/* Subtle yellow glow */}
+    <span className="absolute inset-0 bg-[#FFC107]/5 rounded-xl pointer-events-none" />
+    <div className="relative z-10">
+      <p className="mb-4 text-white/90">
+        Punya pertanyaan tentang layanan UNNES di luar virtual tour? Kunjungi Helpdesk UNNES.
+      </p>
+      <a
+        href="https://unnes.ac.id/helpdesk/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#FFC107] px-6 py-3 font-semibold text-black transition hover:bg-[#FFD54F]"
+      >
+        <span>Buka Helpdesk UNNES</span>
+        <ExternalLink size={16} />
+      </a>
+    </div>
   </div>
 );
