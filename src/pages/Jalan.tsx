@@ -1,13 +1,15 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import {
   ArrowLeft,
+  Check,
   Eye,
   Maximize,
   Minimize,
   Minus,
   Plus,
   RotateCcw,
+  Share2,
   Undo2,
   X,
 } from "lucide-react"
@@ -24,7 +26,7 @@ import {
 import { saveJalanProgress } from "@/data/jalanProgress"
 import { petaTeks } from "@/data/petaTeks"
 import { recordVisit } from "@/lib/auth"
-import { useSceneInfo } from "@/hooks/useSceneInfo"
+import { useMulaiTurSceneId, useSceneInfo } from "@/hooks/useSceneInfo"
 
 interface JalanLocationState {
   jalanHistory?: string[]
@@ -39,6 +41,7 @@ export function Jalan() {
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isInformationVisible, setIsInformationVisible] = useState(true)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [isEditorMode, setIsEditorMode] = useState(false)
   const [editorClickedPoint, setEditorClickedPoint] = useState<{
     x: number
@@ -49,13 +52,39 @@ export function Jalan() {
   const petaPopup = usePetaPopup()
 
   const rawSceneParam = searchParams.get("scene")
-  const matchedScene = getJalanSceneById(rawSceneParam)
-  const fallbackScene = getJalanSceneById(START_JALAN_SCENE_ID)!
-  const currentScene = matchedScene ?? fallbackScene
+  const { mulaiTurSceneId, isMulaiTurLoaded } = useMulaiTurSceneId(START_JALAN_SCENE_ID)
+  const configuredStartScene = getJalanSceneById(mulaiTurSceneId)
+  const fallbackScene = configuredStartScene ?? getJalanSceneById(START_JALAN_SCENE_ID)!
+  const effectiveStartId = fallbackScene.id
 
-  // Get scene info from database for custom image
-  const { sceneInfo, isLoading } = useSceneInfo(currentScene.id, "jalan")
+  const matchedScene = getJalanSceneById(rawSceneParam)
+  const baseScene = matchedScene ?? fallbackScene
+
+  // Ambil info scene dari database (foto pengganti & label kustom)
+  const { sceneInfo, isLoading } = useSceneInfo(baseScene.id, "jalan")
   const customImage = sceneInfo?.foto_path || null
+
+  const currentScene = useMemo(() => {
+    const hotspotLabels = sceneInfo?.hotspot_labels
+    const markerLabels = sceneInfo?.marker_labels
+    if (!hotspotLabels && !markerLabels) return baseScene
+
+    return {
+      ...baseScene,
+      hotspots: hotspotLabels
+        ? baseScene.hotspots.map((hotspot, index) => ({
+            ...hotspot,
+            label: hotspotLabels[`hotspot-${index}`]?.trim() || hotspot.label,
+          }))
+        : baseScene.hotspots,
+      markers: markerLabels
+        ? baseScene.markers.map((marker, index) => ({
+            ...marker,
+            label: markerLabels[`marker-${index}`]?.trim() || marker.label,
+          }))
+        : baseScene.markers,
+    }
+  }, [baseScene, sceneInfo])
 
   const locationState = location.state as JalanLocationState | null
   const historyStack = useMemo(
@@ -75,12 +104,12 @@ export function Jalan() {
     historyStack.length > 0 ? historyStack[historyStack.length - 1] : null
   const previousScene = getJalanSceneById(previousSceneId)
 
-  // Redirect invalid ?scene= back to Gapura cleanly
+  // Redirect invalid ?scene= back to starting scene cleanly
   useEffect(() => {
-    if (rawSceneParam && !matchedScene) {
-      setSearchParams({ scene: START_JALAN_SCENE_ID }, { replace: true })
+    if (rawSceneParam && !matchedScene && isMulaiTurLoaded) {
+      setSearchParams({ scene: effectiveStartId }, { replace: true })
     }
-  }, [rawSceneParam, matchedScene, setSearchParams])
+  }, [rawSceneParam, matchedScene, isMulaiTurLoaded, effectiveStartId, setSearchParams])
 
   useEffect(() => {
     saveJalanProgress(currentScene.id, journeyStep, historyStack)
@@ -129,14 +158,15 @@ export function Jalan() {
       navigate(-1)
       return
     }
-    if (currentScene.id !== START_JALAN_SCENE_ID) {
-      navigate(`/jalan?scene=${START_JALAN_SCENE_ID}`, {
+    if (currentScene.id !== effectiveStartId) {
+      navigate(`/jalan?scene=${effectiveStartId}`, {
         state: { jalanHistory: [], journeyStep: 1 } satisfies JalanLocationState,
       })
     }
   }, [
     previousScene,
     currentScene.id,
+    effectiveStartId,
     historyStack,
     journeyStep,
     locationState,
@@ -146,7 +176,7 @@ export function Jalan() {
   const handleSceneChange = useCallback(
     (sceneId: string) => {
       const valid = getJalanSceneById(sceneId)
-      const nextId = valid ? valid.id : START_JALAN_SCENE_ID
+      const nextId = valid ? valid.id : effectiveStartId
       if (nextId === currentScene.id) return
 
       // Tujuan = lokasi sebelumnya: mundur, jangan menambah riwayat
@@ -172,6 +202,7 @@ export function Jalan() {
       handleGoBackStep,
       historyStack,
       journeyStep,
+      effectiveStartId,
       locationState,
       navigate,
     ]
@@ -214,11 +245,22 @@ export function Jalan() {
     navigator.clipboard.writeText(snippet)
   }, [])
 
+  const handleCopyShareLink = useCallback(async () => {
+    const shareUrl = `${window.location.origin}/jalan?scene=${encodeURIComponent(currentScene.id)}`
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 2000)
+    } catch {
+      // Abaikan jika clipboard ditolak
+    }
+  }, [currentScene.id])
+
   const showBackStepButton =
-    Boolean(previousScene) || currentScene.id !== START_JALAN_SCENE_ID
+    Boolean(previousScene) || currentScene.id !== effectiveStartId
   const backStepLabel = previousScene
     ? `Kembali ke ${previousScene.name}`
-    : "Ke Gapura"
+    : `Ke ${fallbackScene.name}`
 
   return (
     <main className="fixed inset-0 h-dvh w-full overflow-hidden bg-slate-950">
@@ -235,7 +277,8 @@ export function Jalan() {
             : undefined
         }
         isEditorMode={import.meta.env.DEV && isEditorMode}
-        waiting={isLoading} customImage={customImage || undefined}
+        waiting={isLoading || (!rawSceneParam && !isMulaiTurLoaded)}
+        customImage={customImage || undefined}
       />
 
       {/* Minimal HUD: Beranda button + Location Name + Zoom + Fullscreen */}
@@ -307,6 +350,19 @@ export function Jalan() {
             onClick={petaPopup.open}
             className="mx-0.5"
           />
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            aria-label={copiedLink ? "Tautan lokasi disalin" : "Salin tautan lokasi"}
+            title={copiedLink ? "Tautan disalin!" : "Salin tautan lokasi"}
+            className="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            {copiedLink ? (
+              <Check className="size-4 text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Share2 className="size-4" aria-hidden="true" />
+            )}
+          </button>
           <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-white/20" />
           <button
             type="button"
@@ -403,6 +459,8 @@ export function Jalan() {
         isOpen={petaPopup.isOpen}
         onClose={petaPopup.close}
         triggerRef={petaPopup.triggerRef}
+        currentSceneId={currentScene.id}
+        onSelectScene={handleSceneChange}
       />
     </main>
   )

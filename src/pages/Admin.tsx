@@ -149,7 +149,13 @@ export function Admin() {
   const [markerLabels, setMarkerLabels] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [statsData, _setStatsData] = useState<{ sceneStats: any[]; dailyStats: any[] } | null>(null);
+  const [statsData, setStatsData] = useState<{ sceneStats: any[]; dailyStats: any[] } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  const [unusedFiles, setUnusedFiles] = useState<{ url: string; name: string; size: number }[]>([]);
+  const [unusedTotalSize, setUnusedTotalSize] = useState(0);
+  const [unusedLoading, setUnusedLoading] = useState(false);
+  const [cleaningUnused, setCleaningUnused] = useState(false);
   const [sceneInfoData, setSceneInfoData] = useState<Record<string, any>>({});
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mulaiTurSceneId, setMulaiTurSceneId] = useState("gapuraftdepan");
@@ -260,6 +266,95 @@ export function Admin() {
       fetchFaqList();
     }
   }, [activeTab]);
+
+  const fetchStats = async () => {
+    setStatsLoading(true);
+    setStatsError(null);
+    try {
+      const response = await fetch("/api/admin/statistik", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setStatsData(data);
+      } else {
+        setStatsError("Gagal memuat statistik kunjungan");
+      }
+    } catch (error) {
+      console.error("Gagal mengambil statistik:", error);
+      setStatsError("Gagal memuat statistik kunjungan");
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "statistik") {
+      fetchStats();
+    }
+  }, [activeTab]);
+
+  const fetchUnusedFiles = async () => {
+    setUnusedLoading(true);
+    try {
+      const response = await fetch("/api/admin/foto-tidak-terpakai", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setUnusedFiles(data.files || []);
+        setUnusedTotalSize(data.totalSize || 0);
+      }
+    } catch (error) {
+      console.error("Gagal memeriksa foto tidak terpakai:", error);
+    } finally {
+      setUnusedLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "ringkasan") {
+      fetchUnusedFiles();
+    }
+  }, [activeTab]);
+
+  const handleCleanupUnused = async () => {
+    if (unusedFiles.length === 0) return;
+    const totalMb = (unusedTotalSize / (1024 * 1024)).toFixed(2);
+    if (
+      !confirm(
+        `Hapus ${unusedFiles.length} file foto lama yang tidak terpakai (${totalMb} MB)? Tindakan ini tidak bisa dibatalkan.`
+      )
+    ) {
+      return;
+    }
+
+    setCleaningUnused(true);
+    try {
+      const response = await fetch("/api/admin/foto-tidak-terpakai", {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const freedMb = ((data.freedBytes || 0) / (1024 * 1024)).toFixed(2);
+        showNotification(
+          "success",
+          `Berhasil menghapus ${data.deletedCount} file (${freedMb} MB)`
+        );
+        await fetchUnusedFiles();
+      } else {
+        showNotification("error", "Gagal membersihkan file tidak terpakai");
+      }
+    } catch (error) {
+      console.error("Gagal membersihkan file:", error);
+      showNotification("error", "Gagal membersihkan file tidak terpakai");
+    } finally {
+      setCleaningUnused(false);
+    }
+  };
 
   const openAddFaq = (defaultCategory: FaqCategory = "umum") => {
     const inCategory = faqList.filter((item) => item.kategori === defaultCategory);
@@ -852,6 +947,70 @@ export function Admin() {
                 </div>
               )}
             </div>
+
+            {/* Pembersihan Foto Upload Lama */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#0b1f3f]">Penyimpanan Foto Upload</h2>
+                  <p className="text-sm text-gray-600">
+                    Daftar file upload atau cadangan lama yang tidak lagi dipakai oleh scene mana pun.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    onClick={fetchUnusedFiles}
+                    disabled={unusedLoading || cleaningUnused}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-xs font-medium disabled:opacity-50"
+                  >
+                    <RotateCcw size={14} className={unusedLoading ? "animate-spin" : ""} />
+                    <span>Periksa Ulang</span>
+                  </button>
+                  {unusedFiles.length > 0 && (
+                    <button
+                      onClick={handleCleanupUnused}
+                      disabled={cleaningUnused}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition text-xs font-medium disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                      <span>
+                        {cleaningUnused
+                          ? "Membersihkan..."
+                          : `Bersihkan (${unusedFiles.length} file)`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {unusedLoading ? (
+                <div className="text-sm text-gray-600">Memeriksa file...</div>
+              ) : unusedFiles.length === 0 ? (
+                <div className="flex items-center gap-2 text-green-600 text-sm">
+                  <Check size={18} />
+                  <span>Tidak ada file foto lama yang menumpuk.</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-gray-600">
+                    Total dapat dihemat: {(unusedTotalSize / (1024 * 1024)).toFixed(2)} MB
+                  </div>
+                  <div className="max-h-56 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                    {unusedFiles.map((file) => (
+                      <div
+                        key={file.url}
+                        className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="font-mono text-gray-700 truncate">{file.url}</span>
+                        <span className="text-gray-500 shrink-0">
+                          {(file.size / 1024).toFixed(1)} KB
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         );
 
@@ -1170,6 +1329,70 @@ export function Admin() {
                 </div>
               )}
             </div>
+
+            {/* Pembersihan Foto Upload Lama */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#0b1f3f]">Penyimpanan Foto Upload</h2>
+                  <p className="text-sm text-gray-600">
+                    Daftar file upload atau cadangan lama yang tidak lagi dipakai oleh scene mana pun.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    onClick={fetchUnusedFiles}
+                    disabled={unusedLoading || cleaningUnused}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-xs font-medium disabled:opacity-50"
+                  >
+                    <RotateCcw size={14} className={unusedLoading ? "animate-spin" : ""} />
+                    <span>Periksa Ulang</span>
+                  </button>
+                  {unusedFiles.length > 0 && (
+                    <button
+                      onClick={handleCleanupUnused}
+                      disabled={cleaningUnused}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition text-xs font-medium disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                      <span>
+                        {cleaningUnused
+                          ? "Membersihkan..."
+                          : `Bersihkan (${unusedFiles.length} file)`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {unusedLoading ? (
+                <div className="text-sm text-gray-600">Memeriksa file...</div>
+              ) : unusedFiles.length === 0 ? (
+                <div className="flex items-center gap-2 text-green-600 text-sm">
+                  <Check size={18} />
+                  <span>Tidak ada file foto lama yang menumpuk.</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-gray-600">
+                    Total dapat dihemat: {(unusedTotalSize / (1024 * 1024)).toFixed(2)} MB
+                  </div>
+                  <div className="max-h-56 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                    {unusedFiles.map((file) => (
+                      <div
+                        key={file.url}
+                        className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="font-mono text-gray-700 truncate">{file.url}</span>
+                        <span className="text-gray-500 shrink-0">
+                          {(file.size / 1024).toFixed(1)} KB
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         );
 
@@ -1287,12 +1510,29 @@ export function Admin() {
         return (
           <div className="space-y-6">
             <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold mb-4 text-[#0b1f3f]">Statistik Kunjungan</h2>
-              {!statsData ? (
+              <div className="flex items-center justify-between gap-4 mb-4">
+                <h2 className="text-xl font-bold text-[#0b1f3f]">Statistik Kunjungan</h2>
+                <button
+                  onClick={fetchStats}
+                  disabled={statsLoading}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-xs font-medium disabled:opacity-50"
+                >
+                  <RotateCcw size={14} className={statsLoading ? "animate-spin" : ""} />
+                  <span>Muat Ulang</span>
+                </button>
+              </div>
+              {statsError ? (
+                <div className="flex items-center gap-2 text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm">
+                  <AlertCircle size={16} className="shrink-0" />
+                  <span>{statsError}</span>
+                </div>
+              ) : statsLoading && !statsData ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[#FFC107]"></div>
                   <p className="mt-2 text-gray-600">Memuat data...</p>
                 </div>
+              ) : !statsData ? (
+                <div className="text-center py-8 text-gray-600">Belum ada data statistik</div>
               ) : (
                 <div className="space-y-6">
                   <div>
@@ -1345,17 +1585,90 @@ export function Admin() {
                               </td>
                             </tr>
                           ) : (
-                            statsData.dailyStats.map((stat: any, index: number) => (
-                              <tr key={index} className="border-b border-gray-100">
-                                <td className="py-2 text-gray-900">{stat.tanggal}</td>
-                                <td className="py-2 text-gray-700">{stat.mode}</td>
-                                <td className="py-2 text-right text-gray-900">{stat.jumlah}</td>
-                              </tr>
-                            ))
+                            statsData.dailyStats.map((stat: any, index: number) => {
+                              const formattedDate = stat.tanggal
+                                ? new Date(stat.tanggal).toLocaleDateString("id-ID", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  })
+                                : "-";
+                              return (
+                                <tr key={index} className="border-b border-gray-100">
+                                  <td className="py-2 text-gray-900">{formattedDate}</td>
+                                  <td className="py-2 text-gray-700">{stat.mode}</td>
+                                  <td className="py-2 text-right text-gray-900">{stat.jumlah}</td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
                     </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Pembersihan Foto Upload Lama */}
+            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#0b1f3f]">Penyimpanan Foto Upload</h2>
+                  <p className="text-sm text-gray-600">
+                    Daftar file upload atau cadangan lama yang tidak lagi dipakai oleh scene mana pun.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <button
+                    onClick={fetchUnusedFiles}
+                    disabled={unusedLoading || cleaningUnused}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-xs font-medium disabled:opacity-50"
+                  >
+                    <RotateCcw size={14} className={unusedLoading ? "animate-spin" : ""} />
+                    <span>Periksa Ulang</span>
+                  </button>
+                  {unusedFiles.length > 0 && (
+                    <button
+                      onClick={handleCleanupUnused}
+                      disabled={cleaningUnused}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 transition text-xs font-medium disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                      <span>
+                        {cleaningUnused
+                          ? "Membersihkan..."
+                          : `Bersihkan (${unusedFiles.length} file)`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {unusedLoading ? (
+                <div className="text-sm text-gray-600">Memeriksa file...</div>
+              ) : unusedFiles.length === 0 ? (
+                <div className="flex items-center gap-2 text-green-600 text-sm">
+                  <Check size={18} />
+                  <span>Tidak ada file foto lama yang menumpuk.</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-gray-600">
+                    Total dapat dihemat: {(unusedTotalSize / (1024 * 1024)).toFixed(2)} MB
+                  </div>
+                  <div className="max-h-56 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100">
+                    {unusedFiles.map((file) => (
+                      <div
+                        key={file.url}
+                        className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="font-mono text-gray-700 truncate">{file.url}</span>
+                        <span className="text-gray-500 shrink-0">
+                          {(file.size / 1024).toFixed(1)} KB
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

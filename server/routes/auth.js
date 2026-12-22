@@ -680,4 +680,99 @@ router.put(
   }
 );
 
+// Kumpulkan daftar file upload & cadangan lama yang tidak dipakai scene_info
+async function findUnusedUploadFiles(connection) {
+  const [rows] = await connection.query(
+    "SELECT foto_path FROM scene_info WHERE foto_path IS NOT NULL"
+  );
+  const usedPaths = new Set(rows.map((r) => r.foto_path));
+  const unused = [];
+
+  const scanDir = (dirPath, urlPrefix, checkUsed) => {
+    if (!fs.existsSync(dirPath)) return;
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const fullPath = path.resolve(dirPath, entry.name);
+      const urlPath = `${urlPrefix}/${entry.name}`;
+      if (!checkUsed(entry.name, urlPath, usedPaths)) {
+        const stat = fs.statSync(fullPath);
+        unused.push({
+          url: urlPath,
+          name: entry.name,
+          size: stat.size,
+          fullPath,
+        });
+      }
+    }
+  };
+
+  scanDir(UPLOADS_DIR, "/uploaded-photos", (_name, url, used) => used.has(url));
+  scanDir(UPLOAD_THUMBS_DIR, "/uploaded-photos/thumbs", (name, _url, used) => {
+    const mainName = name.startsWith("thumb-") ? name.slice(6) : name;
+    return used.has(`/uploaded-photos/${mainName}`);
+  });
+  scanDir(
+    path.resolve(process.cwd(), "../public/jalan/cadangan"),
+    "/jalan/cadangan",
+    () => false
+  );
+
+  return unused;
+}
+
+// GET /api/admin/foto-tidak-terpakai (admin)
+router.get("/foto-tidak-terpakai", authMiddleware, async (_req, res) => {
+  const connection = await pool.getConnection();
+  try {
+    const unused = await findUnusedUploadFiles(connection);
+    const totalSize = unused.reduce((sum, item) => sum + item.size, 0);
+    res.json({
+      files: unused.map(({ url, name, size }) => ({ url, name, size })),
+      totalSize,
+    });
+  } catch (error) {
+    console.error("Error cek foto tidak terpakai:", error);
+    res.status(500).json({ error: "Terjadi kesalahan server" });
+  } finally {
+    connection.release();
+  }
+});
+
+// DELETE /api/admin/foto-tidak-terpakai (admin)
+router.delete("/foto-tidak-terpakai", authMiddleware, async (_req, res) => {
+  const connection = await pool.getConnection();
+  try {
+    const unused = await findUnusedUploadFiles(connection);
+    let deletedCount = 0;
+    let freedBytes = 0;
+
+    for (const item of unused) {
+      try {
+        await fs.promises.unlink(item.fullPath);
+        deletedCount++;
+        freedBytes += item.size;
+      } catch (err) {
+        if (err.code !== "ENOENT") {
+          console.error("Gagal menghapus file:", item.fullPath, err);
+        }
+      }
+    }
+
+    // Bersihkan catatan uploaded_photos yang tidak lagi dipakai di scene_info
+    await connection.query(`
+      DELETE up FROM uploaded_photos up
+      LEFT JOIN scene_info si
+        ON si.foto_path = CONCAT('/uploaded-photos/', up.stored_filename)
+      WHERE si.id IS NULL
+    `);
+
+    res.json({ success: true, deletedCount, freedBytes });
+  } catch (error) {
+    console.error("Error bersihkan foto tidak terpakai:", error);
+    res.status(500).json({ error: "Terjadi kesalahan server" });
+  } finally {
+    connection.release();
+  }
+});
+
 export default router;

@@ -38,6 +38,19 @@ router.get("/", async (req, res) => {
   }
 });
 
+// GET /api/scene-info/pengaturan/mulai-tur (publik)
+router.get("/pengaturan/mulai-tur", async (_req, res) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT nilai FROM pengaturan WHERE kunci = 'mulai_tur_scene_id' LIMIT 1"
+    );
+    res.json({ scene_id: rows[0]?.nilai || null });
+  } catch (error) {
+    console.error("Error ambil pengaturan mulai-tur:", error);
+    res.json({ scene_id: null });
+  }
+});
+
 // GET /api/scene-info/:id (publik)
 router.get("/:id", async (req, res) => {
   try {

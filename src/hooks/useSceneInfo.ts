@@ -1,12 +1,47 @@
 import { useState, useEffect } from "react";
 
-interface SceneInfo {
+export interface SceneInfo {
   scene_id: string;
   mode?: string;
   nama: string | null;
   deskripsi: string | null;
   fungsi_utama: string | null;
   foto_path: string | null;
+  hotspot_labels?: Record<string, string> | null;
+  marker_labels?: Record<string, string> | null;
+}
+
+export function useMulaiTurSceneId(defaultSceneId: string) {
+  const [sceneId, setSceneId] = useState(defaultSceneId);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchMulaiTur = async () => {
+      try {
+        const res = await fetch("/api/scene-info/pengaturan/mulai-tur", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.scene_id && !controller.signal.aborted) {
+            setSceneId(data.scene_id);
+          }
+        }
+      } catch {
+        // Pakai default jika gagal
+      } finally {
+        if (!controller.signal.aborted) setIsLoaded(true);
+      }
+    };
+
+    fetchMulaiTur();
+    return () => controller.abort();
+  }, []);
+
+  return { mulaiTurSceneId: sceneId, isMulaiTurLoaded: isLoaded };
 }
 
 export function useSceneInfo(sceneId: string, mode?: string) {

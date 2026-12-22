@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react"
 import { Link } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { Play } from "lucide-react"
 import {
   START_JALAN_SCENE_ID,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/tilted-grid-hero"
 import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
 import { usePetaPopup } from "@/components/ui/use-peta-popup"
+import { useMulaiTurSceneId } from "@/hooks/useSceneInfo"
 import "./landing.css"
 
 // Ubah angka ini untuk memindahkan peta.
@@ -68,9 +70,13 @@ export function Hero() {
     window.matchMedia("(max-width: 639px), (max-height: 500px)").matches
   )
   const [savedProgress] = useState(() => getSavedJalanProgress())
+  const { mulaiTurSceneId } = useMulaiTurSceneId(START_JALAN_SCENE_ID)
+  const navigate = useNavigate()
   const petaPopup = usePetaPopup()
+  const startSceneExists = jalanScenes.some((s) => s.id === mulaiTurSceneId)
+  const effectiveStartId = startSceneExists ? mulaiTurSceneId : START_JALAN_SCENE_ID
   const resumableProgress =
-    savedProgress && savedProgress.scene.id !== START_JALAN_SCENE_ID
+    savedProgress && savedProgress.scene.id !== effectiveStartId
       ? savedProgress
       : null
 
@@ -111,6 +117,7 @@ export function Hero() {
         isOpen={petaPopup.isOpen}
         onClose={petaPopup.close}
         triggerRef={petaPopup.triggerRef}
+        onSelectScene={(sceneId) => navigate(`/jalan?scene=${encodeURIComponent(sceneId)}`)}
       />
 
       <div className="landing-content">
@@ -134,7 +141,11 @@ export function Hero() {
 
         <nav aria-label="Navigasi tur" className="landing-actions">
           <Link
-            to="/jalan"
+            to={
+              effectiveStartId === START_JALAN_SCENE_ID
+                ? "/jalan"
+                : `/jalan?scene=${encodeURIComponent(effectiveStartId)}`
+            }
             aria-label="Mulai Tur"
             className="landing-cta landing-cta-primary"
           >

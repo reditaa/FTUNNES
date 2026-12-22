@@ -1,10 +1,16 @@
-import { useState, useEffect, useRef } from "react"
+import { lazy, Suspense, useState, useEffect, useRef, useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ArrowLeft, Maximize, Minimize, X, Plus, Minus, RotateCcw, Search } from "lucide-react"
+import { ArrowLeft, Check, Maximize, Minimize, X, Plus, Minus, RotateCcw, Search, Share2 } from "lucide-react"
 import { LocationInfoPanel } from "@/components/tour/LocationInfoPanel"
 import { SceneNamePanel } from "@/components/tour/SceneNamePanel"
-import { PanoramaViewer, type PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
+import type { PanoramaViewerRef } from "@/components/tour/PanoramaViewer"
 import { PhotoViewer, type PhotoViewerRef } from "@/components/tour/PhotoViewer"
+
+const PanoramaViewer = lazy(() =>
+  import("@/components/tour/PanoramaViewer").then((m) => ({
+    default: m.PanoramaViewer,
+  }))
+)
 import { scenes, type PhotoScene } from "@/data/scenes"
 import { PetaPopup, TombolPeta } from "@/components/ui/peta-popup"
 import { usePetaPopup } from "@/components/ui/use-peta-popup"
@@ -23,6 +29,7 @@ export function Tour() {
   const [sceneListOpen, setSceneListOpen] = useState(true)
   const [showTourGuide, setShowTourGuide] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [isEditorMode, setIsEditorMode] = useState(false)
   const [editorClickedPoint, setEditorClickedPoint] = useState<{ x: number; y: number } | null>(null)
@@ -32,12 +39,26 @@ export function Tour() {
   const activeSceneRef = useRef<HTMLButtonElement>(null)
   const petaPopup = usePetaPopup()
 
-  const currentScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
-  const isPhotoScene = currentScene.type === "photo"
+  const baseScene = scenes.find((s) => s.id === currentSceneId) || scenes[0]
+  const isPhotoScene = baseScene.type === "photo"
 
-  // Get scene info from database for custom image
-  const { sceneInfo, isLoading } = useSceneInfo(currentScene.id, "tour")
+  // Ambil info scene dari database (foto pengganti & label panah kustom)
+  const { sceneInfo, isLoading } = useSceneInfo(baseScene.id, "tour")
   const customImage = sceneInfo?.foto_path || null
+
+  const currentScene = useMemo(() => {
+    if (baseScene.type !== "photo" || !sceneInfo?.hotspot_labels) {
+      return baseScene
+    }
+    const hotspotLabels = sceneInfo.hotspot_labels
+    return {
+      ...baseScene,
+      hotspots: baseScene.hotspots.map((hotspot, index) => ({
+        ...hotspot,
+        label: hotspotLabels[`hotspot-${index}`]?.trim() || hotspot.label,
+      })),
+    }
+  }, [baseScene, sceneInfo])
 
   // Group scenes by group
   const groupedScenes = scenes.reduce((acc, scene) => {
@@ -75,6 +96,17 @@ export function Tour() {
   const handleCopySnippet = (snippet: string) => {
     navigator.clipboard.writeText(snippet)
     alert("Snippet disalin ke clipboard!")
+  }
+
+  const handleCopyShareLink = async () => {
+    const shareUrl = `${window.location.origin}/tour?scene=${encodeURIComponent(currentScene.id)}`
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopiedLink(true)
+      window.setTimeout(() => setCopiedLink(false), 2000)
+    } catch {
+      // Abaikan jika clipboard ditolak
+    }
   }
 
   const handleZoomIn = () => {
@@ -159,13 +191,21 @@ export function Tour() {
           customImage={customImage || undefined}
         />
       ) : (
-        <PanoramaViewer
-          ref={panoramaRef}
-          initialSceneId={currentSceneId}
-          activeSceneId={currentSceneId}
-          onSceneChange={handleSceneChange}
-          showHotspots={false}
-        />
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center bg-black text-sm text-white/80">
+              Memuat panorama 360°...
+            </div>
+          }
+        >
+          <PanoramaViewer
+            ref={panoramaRef}
+            initialSceneId={currentSceneId}
+            activeSceneId={currentSceneId}
+            onSceneChange={handleSceneChange}
+            showHotspots={false}
+          />
+        </Suspense>
       )}
 
       {/* Top Bar */}
@@ -314,6 +354,19 @@ export function Tour() {
             isExpanded={petaPopup.isOpen}
             onClick={petaPopup.open}
           />
+          <button
+            type="button"
+            onClick={handleCopyShareLink}
+            className="flex size-11 items-center justify-center rounded-xl bg-gray-100 text-gray-700 transition hover:bg-gray-200 hover:text-gray-900 sm:size-10"
+            aria-label={copiedLink ? "Tautan lokasi disalin" : "Salin tautan lokasi"}
+            title={copiedLink ? "Tautan disalin!" : "Salin tautan lokasi"}
+          >
+            {copiedLink ? (
+              <Check className="size-5 text-emerald-600" aria-hidden="true" />
+            ) : (
+              <Share2 className="size-5" aria-hidden="true" />
+            )}
+          </button>
           <span aria-hidden="true" className="mx-0.5 h-6 w-px bg-gray-300" />
           <button
             type="button"
@@ -388,6 +441,8 @@ export function Tour() {
         isOpen={petaPopup.isOpen}
         onClose={petaPopup.close}
         triggerRef={petaPopup.triggerRef}
+        currentSceneId={currentScene.id}
+        onSelectScene={handleSceneChange}
       />
     </div>
   )

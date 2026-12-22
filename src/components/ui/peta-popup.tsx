@@ -9,8 +9,9 @@ import {
   type RefObject,
 } from "react"
 import { createPortal } from "react-dom"
-import { Map, X } from "lucide-react"
+import { Map, MapPin, X } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { petaPins } from "@/data/petaTeks"
 import { cn } from "@/lib/utils"
 import "./peta-popup.css"
 
@@ -49,6 +50,8 @@ interface PetaPopupProps {
   title: string
   imageSrc: string
   imageAlt: string
+  currentSceneId?: string
+  onSelectScene?: (sceneId: string) => void
 }
 
 function getMapSize({ width, height }: ViewportSize) {
@@ -121,6 +124,8 @@ export function PetaPopup({
   title,
   imageSrc,
   imageAlt,
+  currentSceneId,
+  onSelectScene,
 }: PetaPopupProps) {
   const [viewport, setViewport] = useState<ViewportSize>(() => ({
     width: typeof window === "undefined" ? MAP_EXPANDED_MAX_WIDTH : window.innerWidth,
@@ -162,11 +167,6 @@ export function PetaPopup({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose()
-        return
-      }
-      if (event.key === "Tab") {
-        event.preventDefault()
-        closeRef.current?.focus()
       }
     }
 
@@ -240,6 +240,50 @@ export function PetaPopup({
               draggable={false}
               className="location-map-image"
             />
+            {onSelectScene && (
+              <div className="pointer-events-none absolute inset-0 z-10">
+                {petaPins.map((pin) => {
+                  const isActive = pin.sceneId === currentSceneId
+                  return (
+                    <button
+                      key={pin.sceneId}
+                      type="button"
+                      onClick={() => {
+                        onSelectScene(pin.sceneId)
+                        onClose()
+                      }}
+                      aria-label={`Pergi ke ${pin.label}${isActive ? " (lokasi saat ini)" : ""}`}
+                      title={pin.label}
+                      style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+                      className={cn(
+                        "group pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform hover:scale-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFC107]",
+                        isActive ? "z-20" : "z-10"
+                      )}
+                    >
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 -m-1.5 animate-ping rounded-full bg-[#FFC107]/70 motion-reduce:hidden"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          "relative flex size-4 items-center justify-center rounded-full border shadow-md sm:size-5",
+                          isActive
+                            ? "border-slate-950 bg-[#FFC107] text-slate-950"
+                            : "border-white/80 bg-[#0b1f3f]/90 text-white hover:border-[#FFC107] hover:bg-[#1e6fe8]"
+                        )}
+                      >
+                        <MapPin className="size-2.5 sm:size-3" aria-hidden="true" />
+                      </span>
+                      <span className="pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/15 bg-slate-950/90 px-2 py-0.5 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        {pin.label}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             <h2 id={titleId} className="location-map-title">
               {title}
             </h2>
